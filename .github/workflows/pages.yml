@@ -1,0 +1,47 @@
+name: Publish RideTrace
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/configure-pages@v5
+      - name: Run tests
+        run: node --test tests/*.test.js
+      - name: Assemble static files
+        env:
+          AVATAR_URL: ${{ vars.AVATAR_RESOLVER }}
+          MAPS_BROWSER_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+        run: |
+          mkdir _site
+          cp -R assets vendor js index.html track.html privacy.html style.css _site/
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const file = '_site/js/config.js';
+          const key = (process.env.MAPS_BROWSER_KEY || '').trim();
+          if (!key) console.warn('Using OpenStreetMap without a Google key.');
+          const config = fs.readFileSync(file, 'utf8');
+          const avatar = (process.env.AVATAR_URL || '').trim();
+          if (avatar && new URL(avatar).protocol !== 'https:') throw Error('Expected an HTTPS avatar resolver');
+          fs.writeFileSync(file, config
+            .replace('MAPS_KEY = ""', () => 'MAPS_KEY = ' + JSON.stringify(key))
+            .replace('AVATAR_RESOLVER = ""', () => 'AVATAR_RESOLVER = ' + JSON.stringify(avatar)));
+          NODE
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

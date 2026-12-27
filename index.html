@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="referrer" content="strict-origin">
+  <meta name="theme-color" content="#fffafa">
+  <title>RideTrace · Rapido ride tracker</title>
+  <link rel="icon" href="assets/logo.svg">
+  <link rel="stylesheet" href="vendor/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="vendor/leaflet.js"></script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="./" aria-label="RideTrace home"><img width="39" height="39" src="assets/logo.svg" alt="">Ride<span>Trace</span></a>
+  <div class="tripNav">
+    <button class="square" id="back" aria-label="Stop tracking and go back" title="Back"><i data-i="arrow-left"></i></button>
+    <div id="state" role="status"></div>
+  </div>
+  <nav>
+    <button id="share" class="square" aria-label="Share tracking link" title="Share ride" hidden><i data-i="share-2"></i></button>
+    <button id="pause" class="square" aria-label="Pause demo" hidden><i data-i="pause"></i></button>
+    <button id="help" aria-label="How it works"><i data-i="circle-help"></i><span>How it works</span></button><span class="divider"></span>
+  <button id="theme" class="square" aria-label="Dark mode" title="Dark mode"><i data-i="moon"></i></button></nav>
+</header>
+<main>
+  <section class="atlas" aria-label="Ride map">
+    <div id="map"></div>
+    <div id="gmap" hidden></div>
+    <div id="caption"><i data-i="route"></i>Demo route<span>·</span>Bengaluru</div>
+    <div class="controls">
+    <button id="expand" class="control square" aria-label="Full screen map" title="Full screen map"><i data-i="expand"></i></button>
+      <button id="follow" class="square control" title="Follow captain" aria-label="Follow captain" hidden><i data-i="navigation"></i></button>
+      <button id="fit" class="square control" title="Fit route" aria-label="Fit route"><i data-i="scan"></i></button>
+      <button id="locate" class="square control" title="My location" aria-label="My location"><i data-i="locate-fixed"></i></button>
+      <div class="zoom control">
+        <button id="plus" class="square" aria-label="Zoom in" title="Zoom in"><i data-i="plus"></i></button>
+        <button id="minus" class="square" aria-label="Zoom out" title="Zoom out"><i data-i="minus"></i></button>
+      </div>
+    </div>
+  </section>
+  <article id="sheet">
+    <button id="grab" aria-expanded="true" aria-controls="sheetContent" aria-label="Collapse panel"></button>
+    <div id="sheetContent">
+    <div id="home">
+      <form id="search" novalidate>
+        <div class="intro">
+          <div><h1>Track your <br><em>Rapido ride</em></h1></div>
+          <svg class="trail" viewBox="0 0 170 110" aria-hidden="true"><path d="M1 78C40 88 78 50 60 38C44 27 38 76 87 59S91 8 168 9" stroke="currentColor" stroke-width="2" stroke-dasharray="4 6" stroke-linecap="round" fill="none"/><circle cx="5" cy="79" r="4" fill="currentColor"/></svg>
+          <img class="hero" src="assets/scooter.webp" alt="" width="150" height="150">
+        </div>
+        <label for="trip">Tracking link or trip ID</label>
+        <div class="field"><i data-i="link"></i><input id="trip" maxlength="2048" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Rapido tracking link or trip ID" placeholder="Paste link or enter ID" enterkeyhint="go" aria-describedby="error">
+          <button type="button" id="paste"><i data-i="clipboard"></i>Paste</button>
+          <button type="button" id="clear" class="square" aria-label="Clear input" hidden><i data-i="x"></i></button>
+        </div>
+        <div id="error" role="alert" hidden><span></span> <a id="official" target="_blank" rel="noreferrer" hidden>Open in Rapido ↗</a></div>
+        <button class="primary" id="submit">Track ride<i data-i="arrow-right"></i></button>
+        <button type="button" id="demo" class="secondary"><i data-i="circle-play"></i>Try a demo ride</button>
+      </form>
+      <div class="privacy"><i data-i="shield-check"></i>No sign-in. No ride history saved.</div>
+    </div>
+    <section id="ride" hidden aria-label="Ride details">
+      <div class="row journey">
+        <div><h2 id="phase"></h2><span id="updated"></span></div>
+        <div id="estimate" hidden><div id="eta" aria-live="polite"></div><small id="source"></small></div>
+      </div>
+      <div id="warning" role="alert" hidden></div>
+      <div id="rideContent">
+      <div class="row captain">
+        <div id="avatar" role="img"></div>
+        <div class="grow"><strong id="name"></strong><div class="vehicleInfo"><div id="vehicle"></div><b id="plate"></b></div></div>
+        <a id="call" class="square" aria-label="Call captain" title="Call captain" hidden><i data-i="phone"></i></a>
+      </div>
+      <div class="row" id="otpRow" hidden><strong><i data-i="key-round"></i>Trip OTP</strong><button id="otp"></button></div>
+      <div class="stops">
+        <div><small>Pickup</small><div id="pickup"></div></div>
+        <div><small>Drop-off</small><div id="drop"></div></div>
+      </div>
+      <button id="more" aria-controls="extra" aria-expanded="false">Trip details<i data-i="chevron-down"></i></button>
+      <div id="extra" hidden><dl>
+        <div class="row"><dt>Estimated fare</dt><dd id="fare"></dd></div>
+        <div class="row"><dt>Payment</dt><dd id="payment"></dd></div>
+        <div class="row"><dt>Trip ID</dt><dd id="code"></dd></div>
+      </dl></div>
+      </div>
+    </section>
+    </div>
+  </article>
+
+</main>
+<dialog id="modal" aria-labelledby="title">
+  <div class="row"><h2 id="title">How it works</h2><button class="square" id="close" aria-label="Close"><i data-i="x"></i></button></div>
+  <div id="guide">
+    <ol>
+      <li>Ask the rider to share their trip from the Rapido app.</li>
+      <li>Paste the shared link or trip ID, then select <b>Track ride</b>.</li>
+      <li>Follow the captain to pickup, then to the destination. Drag the handle to resize the panel, or tap the frame icon to see the whole route.</li>
+    </ol>
+    <p>Only track rides shared with you. Anyone with the link may see sensitive trip details.</p>
+    <details id="settings"><summary>Map settings</summary>
+      <p id="keyStatus"></p>
+      <form id="keyForm"><input type="password" aria-label="Google Maps browser key" placeholder="Google Maps browser key" autocomplete="off" required minlength="16"><button class="primary">Use for this tab</button></form>
+    </details>
+    <details><summary>Preview a JSON snapshot</summary>
+      <p>Use a single Rapido response. Live updates and photo requests are off.</p>
+      <textarea id="json" aria-label="Ride JSON" placeholder="Paste JSON here"></textarea>
+      <span id="jsonError" role="alert"></span><button class="secondary" id="preview">View snapshot</button>
+    </details>
+    <a href="privacy.html" target="_blank" rel="noopener">Privacy &amp; terms ↗</a>
+  </div>
+  <div id="manual" hidden><p>Copy this private link and share it only with people you trust.</p><input id="shareUrl" aria-label="Private share link" readonly></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<noscript>Enable JavaScript to track a ride.</noscript>
+</body>
+</html>

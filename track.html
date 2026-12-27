@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="referrer" content="no-referrer">
+<title>RideTrace</title><a href="./">Open RideTrace</a>
+<script>
+  const id=new URLSearchParams(location.search).get('id');
+  location.replace('./'+(id?'#id='+encodeURIComponent(id):location.hash));
+</script></html>

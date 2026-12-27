@@ -1,0 +1,183 @@
+export const API = 'https://trk-api.rapido.bike';
+export const validID = value => typeof value === 'string' && /^[a-z0-9]{1,128}$/i.test(value);
+
+export function parseID(raw) {
+  const value = raw.trim();
+  if (validID(value)) return value;
+  const match = value.match(/(?:^|\s|[(<])(?:https?:\/\/)?trk\.rapido\.bike\/RAPIDO\/([a-z0-9]+)(?=[\s/?#.,)>!]|$)/i);
+  if (validID(match?.[1])) return match[1];
+  try {
+    const url = new URL(value);
+    if (url.origin === location.origin) {
+      const id = new URLSearchParams(url.hash.slice(1)).get('id') || url.searchParams.get('id');
+      if (validID(id)) return id;
+    }
+  } catch {}
+  return '';
+}
+
+const str = x => ['string', 'number'].includes(typeof x) ? String(x).trim().slice(0, 600) : '';
+export function point(v) {
+  const a = v?.lat ?? v?.latitude,
+    b = v?.lng ?? v?.longitude ?? v?.lon;
+  if (!str(a) || !str(b) || Math.abs(+a) > 90 || Math.abs(+b) > 180 || !Number.isFinite(+a + +b)) return null;
+  return {
+    lat: +a,
+    lng: +b
+  };
+}
+
+export function decode(line) {
+  if (!line || typeof line !== 'string' || line.length > 250000) return [];
+  let index = 0,
+    lat = 0,
+    lng = 0;
+  const path = [];
+
+  function delta() {
+    let n = 0,
+      shift = 0;
+    while (index < line.length && shift <= 30) {
+      const part = line.charCodeAt(index++) - 63;
+      if (part < 0 || part > 63) break;
+      n += (part & 31) * 2 ** shift;
+      if (part < 32) return n % 2 ? -(n + 1) / 2 : n / 2;
+      shift += 5;
+    }
+    return NaN;
+  }
+  while (index < line.length) {
+    lat += delta();
+    lng += delta();
+    const p = point({
+      lat: lat / 1e5,
+      lng: lng / 1e5
+    });
+    if (!p) return [];
+    path.push(p);
+  }
+  return path;
+}
+
+export const titles = {
+  pickup: 'Heading to pickup',
+  arrived: 'At pickup',
+  ride: 'Ride in progress',
+  done: 'Ride completed',
+  cancelled: 'Ride cancelled',
+  waiting: 'Waiting for captain',
+  unknown: 'Ride details'
+};
+const phases = {
+  accepted: 'pickup',
+  ontheway: 'pickup',
+  arriving: 'pickup',
+  assigned: 'pickup',
+  enroute: 'pickup',
+  arrived: 'arrived',
+  reached: 'arrived',
+  started: 'ride',
+  ongoing: 'ride',
+  inprogress: 'ride',
+  pickedup: 'ride',
+  picking: 'pickup',
+  ontrip: 'ride',
+  tripstarted: 'ride',
+  dropped: 'done',
+  completed: 'done',
+  finished: 'done',
+  ended: 'done',
+  cancelled: 'cancelled',
+  canceled: 'cancelled',
+  requested: 'waiting',
+  searching: 'waiting',
+  pending: 'waiting'
+};
+
+// ETA values are minutes supplied by Rapido. Zero is a valid value.
+function minutes(value) {
+  const match = str(value).match(/^(\d{1,4}(?:\.\d+)?)\s*(?:min(?:ute)?s?)?$/i);
+  return match ? Number(match[1]) : null;
+}
+export function normalize(raw) {
+  const data = raw?.message?.data ?? raw?.data ?? raw;
+  const status = str(data?.status).toLowerCase().replace(/[\s_-]/g, '');
+  if (!status || ['unavailable', 'expired', 'invalid', 'error', 'notfound'].includes(status) ||
+    raw.error || data.error || (!Object.hasOwn(phases, status) && !data.riderObj && !data.pickupLocation && !data.dropLocation)) return null;
+  const phase = phases[status] || 'unknown';
+  const rider = data.riderObj || {},
+    info = rider.riderInfo || {};
+  const service = str(data.serviceType?.service?.displayName || data.orderType);
+  const type = (service + ' ' + str(data.orderType)).toLowerCase();
+  const mode = /bike|scoot|motor/.test(type) ? 'bike' : /auto|rick/.test(type) ? 'auto' : /car|cab|sedan|suv/.test(type) ? 'car' : 'other';
+  const mobile = str(info.mobile).replace(/[\s()-]/g, '');
+  return {
+    phase,
+    terminal: ['done', 'cancelled'].includes(phase),
+    mode,
+    service,
+    pickup: point(data.pickupLocation),
+    drop: point(data.dropLocation),
+    pos: point(data.riderLocation),
+    from: str(data.pickupLocation?.address),
+    to: str(data.dropLocation?.address),
+    path: decode(data.polyline),
+    name: str(info.name),
+    photo: str(info.profilePicture),
+    phone: /^\+?\d{7,15}$/.test(mobile) ? mobile : '',
+    number: str(rider.vehicleObj?.number),
+    rating: str(rider.avgRating),
+    fare: str(data.pricing?.amount),
+    payment: str(data.payment?.mode),
+    code: str(data.uniqueId),
+    eta: phase === 'ride' ? minutes(data.riderLocation?.eta) ?? minutes(data.eta) : phase === 'pickup' ? minutes(data.eta) ?? minutes(data.riderLocation?.eta) : null,
+    otp: ['waiting', 'pickup', 'arrived'].includes(phase) ? str(data.otp) : ''
+  };
+}
+
+// Keep both GPS fixes exact. On a turn, pass through intervening Rapido
+// vertices only if they are close enough to both fixes and form a short arc.
+export function motion(start, end, path) {
+  const scale = Math.cos(start.lat * Math.PI / 180);
+  const distance = (a, b) => 111320 * Math.hypot(a.lat - b.lat, (a.lng - b.lng) * scale);
+  const direct = distance(start, end);
+  const interpolate = (a, b, t) => ({
+    lat: a.lat + (b.lat - a.lat) * t,
+    lng: a.lng + (b.lng - a.lng) * t
+  });
+  const straight = t => interpolate(start, end, t);
+  if (!path || path.length < 2 || direct < 4 || direct > 800) return straight;
+
+  function nearest(p) {
+    let best = 40,
+      index = -1;
+    for (let j = 1; j < path.length; j++) {
+      const a = path[j - 1],
+        b = path[j],
+        x = (b.lng - a.lng) * scale,
+        y = b.lat - a.lat;
+      const t = Math.max(0, Math.min(1, ((p.lng - a.lng) * scale * x + (p.lat - a.lat) * y) / (x * x + y * y || 1)));
+      const error = distance(p, interpolate(a, b, t));
+      if (error < best) {
+        best = error;
+        index = j
+      }
+    }
+    return index;
+  }
+  const i = nearest(start),
+    j = nearest(end);
+  if (i < 0 || j <= i) return straight;
+  const points = [start, ...path.slice(i, j), end],
+    lengths = [0];
+  for (let n = 1; n < points.length; n++) lengths.push(lengths[n - 1] + distance(points[n - 1], points[n]));
+  const total = lengths.at(-1);
+  if (total > direct * 2.5) return straight;
+  return t => {
+    if (t >= 1) return end;
+    const d = total * t;
+    let n = 1;
+    while (n < points.length - 1 && lengths[n] <= d) n++;
+    return interpolate(points[n - 1], points[n], (d - lengths[n - 1]) / (lengths[n] - lengths[n - 1] || 1));
+  };
+}
