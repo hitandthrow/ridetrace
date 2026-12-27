@@ -18,7 +18,6 @@ import {
 import {
   loadGoogle
 } from './google.js';
-import {refreshTraffic} from './traffic.js';
 import {
   avatarURL
 } from './avatar.js';
@@ -205,20 +204,13 @@ function clock(s) {
 setInterval(() => clock(session), 1000);
 
 function updateEstimate(s) {
-  if (session !== s) return;
-  const traffic = Number.isFinite(s.traffic?.minutes);
-  const value = traffic ? s.traffic.minutes : s.trip.eta;
-  const available = Number.isFinite(value) && !s.errors;
+  const {eta, phase} = s.trip;
+  const available = Number.isFinite(eta) && !s.errors;
   $('estimate').hidden = !available;
-  put('eta', available ? value + ' min' : '');
-  put('source', available ? (traffic ? 'Google Maps' : 'Rapido') : '');
-  const leg = s.trip.phase === 'pickup' ? 'pickup' : 'drop-off';
-  $('estimate').title = available ? (traffic ? 'Traffic-aware ETA to ' : 'Rapido ETA to ') + leg : '';
-}
-
-function refreshEstimate(s) {
-  if (!document.hidden) refreshTraffic(s, () => updateEstimate(s));
-  updateEstimate(s);
+  put('eta', available ? eta + ' min' : '');
+  put('source', available ? 'Rapido' : '');
+  const leg = phase === 'pickup' ? 'pickup' : 'drop-off';
+  $('estimate').title = available ? 'Rapido ETA to ' + leg : '';
 }
 
 function switchMap() {
@@ -228,7 +220,6 @@ function switchMap() {
   } else if (s.kind === 'live') {
     s.engine = googleReady ? 'google' : 'streets';
     showMap(s.trip, s.engine);
-    refreshEstimate(s);
   }
 }
 
@@ -296,7 +287,7 @@ function render(s, trip) {
   updateOTP(s);
   drawWidgets(s);
   showMap(trip, s.engine, first);
-  refreshEstimate(s);
+  updateEstimate(s);
   if (live) {
     clock(s);
   } else put('updated', 'Saved position · No live updates');
@@ -350,7 +341,7 @@ async function poll(s) {
     put('warning', permanent ? 'Trip unavailable. Showing the last received position.' : 'Updates interrupted. Showing the last position while we retry.');
     put('state', permanent ? 'Tracking ended' : 'Reconnecting');
     $('state').classList.remove('live');
-    refreshEstimate(s);
+    updateEstimate(s);
     if (permanent) {
       s.stopped = true;
       $('otpRow').hidden = true;
@@ -407,8 +398,8 @@ function dialog(share = false) {
   $('guide').hidden = share;
   $('keyForm').hidden = !!key;
   put('keyStatus', mapsBroken ? 'Google Maps could not load. Check the browser key and reload.' :
-    key ? 'Google Maps uses the captain’s position and live traffic to estimate arrival. The line on the map comes from Rapido. Google may estimate a different path. If Google cannot estimate arrival, the time shown is from Rapido.' :
-    'Enter a restricted browser key with Maps JavaScript API and Routes API enabled for Google Maps and traffic estimates. Usage charges may apply. Otherwise, the map uses OpenStreetMap and ETA comes from Rapido.');
+    key ? 'Google Maps displays the map. Rapido provides the route and ETA with each trip update.' :
+    'Enter a restricted Maps JavaScript API browser key to use Google Maps instead of OpenStreetMap. Usage charges may apply. Rapido provides the route and ETA.');
   $('modal').showModal();
 }
 $('help').onclick = () => dialog();
