@@ -13,12 +13,12 @@ import {
   API,
   parseID,
   normalize,
-
   titles
 } from './trip.js';
 import {
   loadGoogle
 } from './google.js';
+import {refreshTraffic} from './traffic.js';
 import {
   avatarURL
 } from './avatar.js';
@@ -52,7 +52,8 @@ function drawWidgets(s) {
   });
 }
 let key = MAPS_KEY,
-  session, mapsBroken = false;
+  session, mapsBroken = false, googleReady = false;
+const homeMap = {home: true, path: []};
 const put = (id, text) => $(id).textContent = text;
 const setError = (message = '', id = '') => {
   $('error').hidden = !message;
@@ -99,7 +100,7 @@ function home() {
   clearRide();
   $('trip').value = '';
   inputChanged();
-  showMap({path: []}, 'city', true);
+  showMap(homeMap, googleReady ? 'google' : 'city', true);
 }
 
 function newSession(kind, id = '') {
@@ -111,7 +112,7 @@ function newSession(kind, id = '') {
     errors: 0,
     started: false,
     photo: '',
-    engine: kind === 'live' && key && !mapsBroken ? 'loading' : kind
+    engine: kind === 'live' && googleReady ? 'google' : 'streets'
   };
   session = s;
   return s;
@@ -204,36 +205,50 @@ function clock(s) {
 setInterval(() => clock(session), 1000);
 
 function updateEstimate(s) {
-  const {
-    phase,
-    eta: value
-  } = s.trip;
+  if (session !== s) return;
+  const traffic = Number.isFinite(s.traffic?.minutes);
+  const value = traffic ? s.traffic.minutes : s.trip.eta;
   const available = Number.isFinite(value) && !s.errors;
   $('estimate').hidden = !available;
   put('eta', available ? value + ' min' : '');
-  put('source', available ? (phase === 'pickup' ? 'To pickup' : 'To drop-off') : '');
+  put('source', available ? (traffic ? 'Google Maps' : 'Rapido') : '');
+  const leg = s.trip.phase === 'pickup' ? 'pickup' : 'drop-off';
+  $('estimate').title = available ? (traffic ? 'Traffic-aware ETA to ' : 'Rapido ETA to ') + leg : '';
+}
+
+function refreshEstimate(s) {
+  if (!document.hidden) refreshTraffic(s, () => updateEstimate(s));
+  updateEstimate(s);
+}
+
+function switchMap() {
+  const s = session;
+  if (!s?.trip) {
+    showMap(homeMap, googleReady ? 'google' : 'city');
+  } else if (s.kind === 'live') {
+    s.engine = googleReady ? 'google' : 'streets';
+    showMap(s.trip, s.engine);
+    refreshEstimate(s);
+  }
 }
 
 function mapsFailure() {
+  if (mapsBroken) return;
   mapsBroken = true;
-  const s = session;
-  if (s?.kind === 'live' && s.trip) {
-    s.engine = 'streets';
-    showMap(s.trip, s.engine);
-  }
+  googleReady = false;
+  switchMap();
+  toast('Google Maps unavailable. Using OpenStreetMap.');
 }
 window.addEventListener('mapsfailed', mapsFailure);
-async function enableGoogle(s) {
-  if (!key || mapsBroken || s.loading || s.engine === 'google') return;
-  s.loading = true;
+async function enableGoogle() {
+  if (!key || mapsBroken || googleReady) return;
   try {
     await loadGoogle(key);
-    if (s !== session || mapsBroken) return;
-    s.engine = 'google';
-    showMap(s.trip, s.engine);
-
+    if (mapsBroken) return;
+    googleReady = true;
+    switchMap();
   } catch {
-    mapsFailure()
+    mapsFailure();
   }
 }
 
@@ -281,10 +296,9 @@ function render(s, trip) {
   updateOTP(s);
   drawWidgets(s);
   showMap(trip, s.engine, first);
-  updateEstimate(s);
+  refreshEstimate(s);
   if (live) {
     clock(s);
-    enableGoogle(s);
   } else put('updated', 'Saved position · No live updates');
 }
 
@@ -336,7 +350,7 @@ async function poll(s) {
     put('warning', permanent ? 'Trip unavailable. Showing the last received position.' : 'Updates interrupted. Showing the last position while we retry.');
     put('state', permanent ? 'Tracking ended' : 'Reconnecting');
     $('state').classList.remove('live');
-    updateEstimate(s);
+    refreshEstimate(s);
     if (permanent) {
       s.stopped = true;
       $('otpRow').hidden = true;
@@ -392,8 +406,9 @@ function dialog(share = false) {
   $('manual').hidden = !share;
   $('guide').hidden = share;
   $('keyForm').hidden = !!key;
-  put('keyStatus', key ? 'Google Maps is configured for the base map. Rapido provides ETA and route data.' :
-    'OpenStreetMap is the default. To use Google Maps, enter a restricted Maps JavaScript API key. Google usage charges may apply. ETA always comes from Rapido.');
+  put('keyStatus', mapsBroken ? 'Google Maps could not load. Check the browser key and reload.' :
+    key ? 'Google Maps uses the captain’s position and live traffic to estimate arrival. The line on the map comes from Rapido. Google may estimate a different path. If Google cannot estimate arrival, the time shown is from Rapido.' :
+    'Enter a restricted browser key with Maps JavaScript API and Routes API enabled for Google Maps and traffic estimates. Usage charges may apply. Otherwise, the map uses OpenStreetMap and ETA comes from Rapido.');
   $('modal').showModal();
 }
 $('help').onclick = () => dialog();
@@ -409,9 +424,7 @@ $('keyForm').onsubmit = e => {
   e.preventDefault();
   key = e.target.querySelector('input').value.trim();
   $('modal').close();
-  if (session?.kind === 'live' && session.trip) {
-    enableGoogle(session)
-  }
+  enableGoogle();
   toast('Google Maps key set for this tab.');
 };
 $('preview').onclick = () => {
@@ -443,6 +456,7 @@ $('share').onclick = async () => {
 };
 const initial = new URLSearchParams(location.hash.slice(1)).get('id') || new URLSearchParams(location.search).get('id');
 home();
+enableGoogle();
 if (initial) {
   $('trip').value = initial;
   inputChanged();

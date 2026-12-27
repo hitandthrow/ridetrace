@@ -7,21 +7,27 @@ import {
   label,
   toast
 } from './ui.js';
-// Source artwork is a Web Mercator map. Keep the preview in geographic coordinates.
-function geo(x,y) {
-  const col=5860+(x+1300)/1024, row=3797+(y+890)/1024;
-  return {lat:Math.atan(Math.sinh(Math.PI*(1-2*row/8192)))*180/Math.PI,lng:col*360/8192-180};
+// The local Delhi illustration spans four by three Web Mercator tiles at zoom 13.
+function geo(x, y) {
+  const col = 5851 + x / 1024, row = 3414 + y / 1024;
+  return {
+    lat: Math.atan(Math.sinh(Math.PI * (1 - 2 * row / 8192))) * 180 / Math.PI,
+    lng: col * 360 / 8192 - 180
+  };
 }
-const landmarks=[
-  [364,310,'Cubbon Park','trees'],[1030,124,'Ulsoor Lake','waves'],[230,945,'Lalbagh','trees'],
-  [4,430,'Sampangi Rama Nagar'],[200,0,'Vasanth Nagar'],[655,45,'Shivaji Nagar'],
-  [665,669,'Richmond Town'],[339,753,'Shanti Nagar'],[1045,659,'Austin Town'],
-  [1110,323,'Halasuru'],[860,506,'Brigade Rd','road'],[667,259,'MG Road','road'],
-  [750,880,'Langford Town'],[334,122,'Vidhana Soudha','landmark'],[1340,530,'Indiranagar'],
-  [-357,464,'Chickpet'],[-120,660,'Kalasipalya'],[-327,155,'Gandhi Nagar'],[475,-182,'Cantonment','train-front'],
-  [1090,-190,'Fraser Town'],[1150,1060,'Koramangala'],[12,1130,'Basavanagudi'],[250,548,'Kasturba Rd','road']
+const cityCenter = {lat: 28.6328, lng: 77.2197};
+const landmarks = [
+  [2098, 1304, 'Paharganj'], [2567, 1726, 'Mandi House'],
+  [2413, 838, 'Old Delhi'], [1515, 998, 'Karol Bagh'],
+  [2202, 2048, 'Central Vista'], [2795, 830, 'Red Fort', 'landmark'],
+  [2042, 818, 'Sadar Bazar'], [1657, 1687, 'Mandir Marg', 'road'],
+  [2219, 1767, 'Janpath', 'road', 14], [2415, 788, 'Delhi Junction', 'train-front', 14.5],
+  [2648, 1078, 'Jama Masjid', 'landmark', 13.6], [2761, 1782, 'Supreme Court', 'landmark', 14.4],
+  [2871, 1980, 'Pragati Maidan', 'train-front'], [2392, 1517, 'Shivaji Bridge', 'train-front', 14.5],
+  [2034, 1638, 'Shivaji Stadium', 'train-front', 14.4], [1865, 2030, 'Raisina Hill'],
+  [1384, 1351, 'Rajendra Nagar'], [1427, 739, 'Sarai Rohilla', 'train-front', 14],
+  [3018, 2698, 'Nizamuddin', 'train-front'], [3355, 1787, 'Yamuna Bank', 'train-front']
 ];
-const cityCenter = geo(573, 464);
 
 const canvas = $('map'),
   googleCanvas = $('gmap');
@@ -38,7 +44,7 @@ L.control.attribution({
   prefix: false
 }).addTo(map);
 const osm = '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>';
-const city = L.imageOverlay('assets/bengaluru.webp', [geo(-1300, -890), geo(2796, 2182)], {
+const city = L.imageOverlay('assets/delhi.webp', [geo(0, 0), geo(4096, 3072)], {
   attribution: '<a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">© OpenMapTiles</a> · ' + osm
 });
 const streets = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -66,11 +72,8 @@ function landmarksAtZoom() {
   places.clearLayers();
   if (engine !== 'city') return;
   const zoom = map.getZoom();
-  for (const [x, y, name, type = 'area'] of landmarks) {
-    if (zoom < 13.6 && (type === 'road' || type === 'landmark' || type === 'train-front' || [200, 339, 1030, 230, 750, 655].includes(x))) continue;
-    if (zoom < 14.4 && (x === 230 || x === 1030 || x === 339)) continue;
-    if (zoom < 13.6 && x === 1045) continue;
-    if (zoom < 12.7 && type === 'area') continue;
+  for (const [x, y, name, type = 'area', minZoom = 12.7] of landmarks) {
+    if (zoom < minZoom) continue;
     const symbol = ['road', 'area'].includes(type) ? '' : icon(type);
     const html = '<div class="landmark ' + type + '"><div>' + symbol + name + '</div></div>';
     L.marker(geo(x, y), {
@@ -120,8 +123,11 @@ function googleStyles() {
   const styles = [
     ['all', 'geometry', '#f1ebef', '#292435'],
     ['all', 'labels.text.fill', '#71667c', '#cbbcd9'],
-    ['all', 'labels.text.stroke', '#fff', '#292435'],
-    ['road', 'geometry', '#fff', '#473e56'],
+    ['all', 'labels.text.stroke', '#ffffff', '#292435'],
+    ['road', 'geometry', '#ffffff', '#473e56'],
+    ['road.arterial', 'geometry.stroke', '#e9dfe9', '#5a506a'],
+    ['road.highway', 'geometry.fill', '#fcf7fc', '#59476c'],
+    ['road.highway', 'geometry.stroke', '#e4d5e7', '#705a7f'],
     ['water', 'geometry', '#b4daf4', '#203d54'],
     ['poi.park', 'geometry', '#c8e5d8', '#224539']
   ].map(([featureType, elementType, light, night]) => ({
@@ -131,12 +137,13 @@ function googleStyles() {
       color: dark ? night : light
     }]
   }));
-  return [...styles, {
-    featureType: 'poi.business',
-    stylers: [{
-      visibility: 'off'
-    }]
-  }];
+  const hidden = [
+    ['poi', 'labels'], ['transit', 'labels'], ['road', 'labels.icon'],
+    ['road.local', 'labels'], ['administrative.land_parcel', 'labels']
+  ];
+  return [...styles, ...hidden.map(([featureType, elementType]) => ({
+    featureType, elementType, stylers: [{ visibility: 'off' }]
+  }))];
 }
 export function themeMap() {
   gm?.setOptions({
@@ -154,7 +161,7 @@ function setupEngine(next) {
   if (engine === 'google') {
     if (!gm) {
       gm = new google.maps.Map(googleCanvas, {
-        center: current.pos || current.pickup || current.drop || geo(0, 0),
+        center: current.pos || current.pickup || current.drop || cityCenter,
         zoom: 14,
         disableDefaultUI: true,
         clickableIcons: false,
@@ -231,11 +238,12 @@ for (const el of [canvas, googleCanvas]) {
 
 function fit() {
   if (!current || !engine) return;
-  if (engine === 'city') {
+  if (current.home) {
     const {width, height, left} = viewport();
     document.querySelector('.atlas').classList.toggle('short', height < 378 && mobile.matches);
     const scale = Math.min((width - left) / 1200, height / 1190);
-    focus(cityCenter, Math.min(15, Math.max(13, 15 + Math.log2(scale))));
+    const zoom = Math.min(15, Math.max(13, 15 + Math.log2(scale)));
+    focus(cityCenter, engine === 'google' ? Math.round(zoom) : zoom);
     updateCityBase();
     return;
   }
@@ -345,7 +353,7 @@ function render() {
   } = current;
   line(path, '#ffffff', 11);
   line(path, '#7950ad', 6.5);
-  if (engine === 'city') addPin(cityCenter, 'city', '<div>' + icon('heart') + '</div><span>Bengaluru</span>');
+  if (current.home) addPin(cityCenter, 'city', '<div>' + icon('heart') + '</div><span>Delhi</span>');
   if (pickup) addPin(pickup, 'pickup', '<div></div><span>Pickup</span>');
   if (drop) addPin(drop, 'drop', '<div></div><span>Drop-off</span>');
   if (myLocation) addPin(myLocation, 'user', '<div></div>');
@@ -379,7 +387,7 @@ function render() {
   move(begin);
 }
 export function showMap(trip, kind, reset = false) {
-  const next = ['google', 'city', 'loading'].includes(kind) ? kind : 'streets';
+  const next = ['google', 'city'].includes(kind) ? kind : 'streets';
   const frame = reset || engine !== next || current?.phase !== trip.phase || (!current?.pos && trip.pos);
   if (reset) {
     locationVersion++;
@@ -389,7 +397,7 @@ export function showMap(trip, kind, reset = false) {
   }
   current = trip;
   $('follow').hidden = !trip.pos;
-  $('fit').title = next === 'city' ? 'Center map' : 'Fit route';
+  $('fit').title = trip.home ? 'Center map' : 'Fit route';
   $('fit').setAttribute('aria-label', $('fit').title);
   setupEngine(next);
   if (frame && !following) fit();
