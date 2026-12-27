@@ -17,9 +17,6 @@ import {
   titles
 } from './trip.js';
 import {
-  sample
-} from './demo.js';
-import {
   loadGoogle
 } from './google.js';
 import {
@@ -86,6 +83,7 @@ function clearRide() {
   widgets?.clear($('avatar'));
   widgets?.clear($('extra'));
   $('avatar').replaceChildren();
+  $('avatar').removeAttribute('aria-label');
   $('call').removeAttribute('href');
   $('shareUrl').value = '';
   for (const id of ['name', 'vehicle', 'plate', 'code', 'pickup', 'drop', 'payment', 'fare', 'otp', 'source', 'eta', 'updated', 'warning']) put(id, '');
@@ -101,7 +99,7 @@ function home() {
   clearRide();
   $('trip').value = '';
   inputChanged();
-  showMap(sample(), 'demo', true);
+  showMap({path: []}, 'city', true);
 }
 
 function newSession(kind, id = '') {
@@ -113,8 +111,7 @@ function newSession(kind, id = '') {
     errors: 0,
     started: false,
     photo: '',
-    engine: kind === 'live' && key && !mapsBroken ? 'loading' : kind,
-    progress: .51
+    engine: kind === 'live' && key && !mapsBroken ? 'loading' : kind
   };
   session = s;
   return s;
@@ -180,15 +177,21 @@ async function avatar(s) {
     photo
   } = s.trip;
   const id = name + '|' + photo;
-  if (id === s.photo) return;
+  if (id === s.photo && (!s.retryPhotoAt || Date.now() < s.retryPhotoAt)) return;
+  s.retryPhotoAt = 0;
   s.photo = id;
   s.image = '';
   const letters = name.split(/\s+/).filter(Boolean).slice(0, 2).map(x => Array.from(x)[0]).join('').toUpperCase();
   put('avatar', letters || 'R');
   $('avatar').setAttribute('aria-label', name || 'Captain');
   if (s.kind !== 'live' || !photo) return;
-  const url = await avatarURL(photo, AVATAR_RESOLVER, s.controller.signal);
-  if (!url || session !== s || s.photo !== id) return;
+  const url = await avatarURL(photo, AVATAR_RESOLVER,
+    AbortSignal.any([s.controller.signal, AbortSignal.timeout(12000)]));
+  if (session !== s || s.photo !== id) return;
+  if (!url) {
+    if (AVATAR_RESOLVER) s.retryPhotoAt = Date.now() + 60000;
+    return;
+  }
   s.image = url;
   drawWidgets(s);
 }
@@ -203,11 +206,8 @@ setInterval(() => clock(session), 1000);
 function updateEstimate(s) {
   const {
     phase,
-    eta,
-    progress
+    eta: value
   } = s.trip;
-  const demo = s.kind === 'demo';
-  const value = demo && progress < 1 ? Math.ceil((1 - progress) * 15) : eta;
   const available = Number.isFinite(value) && !s.errors;
   $('estimate').hidden = !available;
   put('eta', available ? value + ' min' : '');
@@ -239,7 +239,6 @@ async function enableGoogle(s) {
 
 function render(s, trip) {
   const first = !s.trip,
-    demo = s.kind === 'demo',
     live = s.kind === 'live';
   if (s.trip?.phase !== trip.phase || s.trip?.otp !== trip.otp) s.reveal = false;
   if (trip.phase === 'ride' || trip.terminal) s.started = true;
@@ -251,7 +250,6 @@ function render(s, trip) {
     $('home').hidden = true;
     $('ride').hidden = false;
     $('sheetContent').scrollTop = 0;
-    $('pause').hidden = !demo;
     $('share').hidden = !live;
     document.body.classList.add('tracking');
     $('trip').blur();
@@ -264,7 +262,7 @@ function render(s, trip) {
   }
   $('warning').hidden = true;
   $('state').classList.toggle('live', live && !trip.terminal);
-  put('state', demo ? 'Demo ride' : live ? (trip.terminal ? 'Ride ended' : 'Live tracking') : 'Snapshot');
+  put('state', live ? (trip.terminal ? 'Ride ended' : 'Live tracking') : 'Snapshot');
   put('phase', titles[trip.phase]);
   put('name', trip.name || 'Rapido captain');
   put('vehicle', [trip.rating, trip.service].filter(Boolean).join(' · '));
@@ -287,39 +285,8 @@ function render(s, trip) {
   if (live) {
     clock(s);
     enableGoogle(s);
-  } else if (demo) {
-    put('updated', 'Simulated trip · Bengaluru');
   } else put('updated', 'Saved position · No live updates');
 }
-
-function runDemo(s) {
-  if (s !== session || s.paused || document.hidden) return;
-  s.progress = Math.min(1, s.progress + .0035);
-  s.trip = sample(s.progress);
-  if (s.progress === 1) {
-    render(s, s.trip);
-    s.paused = true;
-    label('pause', 'refresh-cw', 'Replay demo');
-    return;
-  }
-  showMap(s.trip, 'demo');
-  updateEstimate(s);
-  s.timer = setTimeout(() => runDemo(s), 1000);
-}
-$('demo').onclick = () => {
-  const s = newSession('demo');
-  label('pause', 'pause', 'Pause demo');
-  render(s, sample());
-  s.timer = setTimeout(() => runDemo(s), 1000);
-};
-$('pause').onclick = () => {
-  const s = session;
-  if (s.progress === 1) return $('demo').click();
-  s.paused = !s.paused;
-  label('pause', s.paused ? 'play' : 'pause', s.paused ? 'Resume demo' : 'Pause demo');
-  if (s.paused) clearTimeout(s.timer);
-  else runDemo(s);
-};
 
 async function poll(s) {
   if (s !== session || s.pending || s.stopped || document.hidden) return;
@@ -411,7 +378,6 @@ document.addEventListener('visibilitychange', () => {
   }
   if (s.kind === 'snapshot') updateOTP(s);
   if (s.kind === 'live') poll(s);
-  else if (s.kind === 'demo') runDemo(s);
 });
 
 $('theme').onclick = () => {

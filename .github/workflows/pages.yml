@@ -21,13 +21,18 @@ jobs:
       - uses: actions/configure-pages@v5
       - name: Run tests
         run: node --test tests/*.test.js
+      - name: Build ride components
+        working-directory: components
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node build.mjs
       - name: Assemble static files
         env:
           AVATAR_URL: ${{ vars.AVATAR_RESOLVER }}
           MAPS_BROWSER_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
         run: |
           mkdir _site
-          cp -R assets vendor js index.html track.html privacy.html style.css _site/
+          cp -R assets vendor js index.html privacy.html style.css _site/
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           const file = '_site/js/config.js';

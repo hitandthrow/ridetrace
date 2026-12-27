@@ -123,7 +123,7 @@ export function normalize(raw) {
     to: str(data.dropLocation?.address),
     path: decode(data.polyline),
     name: str(info.name),
-    photo: str(info.profilePicture),
+    photo: typeof info.profilePicture === 'string' ? info.profilePicture.trim().slice(0, 4096) : '',
     phone: /^\+?\d{7,15}$/.test(mobile) ? mobile : '',
     number: str(rider.vehicleObj?.number),
     rating: str(rider.avgRating),

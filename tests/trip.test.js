@@ -10,7 +10,7 @@ import {
   avatarURL,
   imagePath
 } from '../js/avatar.js';
-import worker from '../avatar-worker/worker.js';
+import resolver from '../api/avatar.js';
 
 const pickupLocation = {
   lat: 12.97,
@@ -142,59 +142,70 @@ test('static profile paths are never fetched directly', async t => {
   const spy = t.mock.method(globalThis, 'fetch', async () => {
     throw Error('unexpected')
   });
-  const original = 'https://trk-api.rapido.bike/api/static/file/v1/test/image/demo.jpg?qos=3';
+  const original = 'https://trk-api.rapido.bike/api/static/file/v1/test/image/example.jpg?qos=3';
   assert.equal(await avatarURL(original, ''), '');
   assert.equal(await avatarURL(original, 'http://insecure.test'), '');
-  assert.equal(await avatarURL('https://example.com/other.jpg', 'https://worker.test/'), '');
+  assert.equal(await avatarURL('https://example.com/other.jpg', 'https://resolver.test/'), '');
   assert.equal(spy.mock.callCount(), 0);
 });
 test('avatar resolver preserves the image query and never sends ride information', async t => {
-  const signed = 'https://storage.googleapis.com/bucket/demo.jpg?signature=example';
+  const signed = 'https://storage.googleapis.com/bucket/example.jpg?signature=example';
   let calls = 0;
-  const path = 'file/v1/demo/image/avatar.jpg?qos=3';
+  const path = 'file/v1/test/image/avatar.jpg?qos=3';
   const original = 'https://trk-api.rapido.bike/api/static/' + path;
-  const site = 'https://site.example';
+  const site = 'https://hitandthrow.github.io';
   t.mock.method(globalThis, 'fetch', async (url, opts) => {
     calls++;
     if (calls === 1) {
-      assert.equal(url.origin, 'https://worker.example');
-      assert.deepEqual([...url.searchParams], [
-        ['u', path]
-      ]);
+      assert.equal(url.origin, 'https://resolver.example');
+      assert.equal(url.search, '');
+      assert.equal(opts.method, 'POST');
+      assert.equal(opts.body, path);
       assert.equal(opts.credentials, 'omit');
-      const res = await worker.fetch(new Request(url, {
-        headers: {
-          Origin: site
-        }
-      }), {
-        SITE_ORIGIN: site
-      });
+      const res = await resolver.fetch(new Request(url, {
+        ...opts, headers: { Origin: site }
+      }));
+      assert.equal(res.headers.get('Cache-Control'), 'private, no-store');
       assert.equal(res.headers.get('Access-Control-Allow-Origin'), site);
       return res;
     }
     assert.equal(url, original);
+    assert.equal(opts.headers.Origin, 'https://trk.rapido.bike');
+    assert.equal(opts.headers.Referer, 'https://trk.rapido.bike/');
+    assert.match(opts.headers['User-Agent'], /Mobile Safari/);
     assert.equal(opts.redirect, 'error');
     return Response.json({
       url: signed
     });
   });
-  assert.equal(await avatarURL(original, 'https://worker.example/'), signed);
+  assert.equal(await avatarURL(original, 'https://resolver.example/'), signed);
   assert.equal(calls, 2);
 });
-test('avatar worker restricts origin and target path', async () => {
-  const env = {
-    SITE_ORIGIN: 'https://app.test'
-  };
-  for (const p of ['../track/foo', 'https://external.test', '/a', 'a/%2e%2e/b', 'a/../b', 'a#frag']) assert.equal(imagePath(p), '');
-  const req = new Request('https://worker.example/?u=../track/demo', {
-    headers: {
-      Origin: env.SITE_ORIGIN
-    }
-  });
-  assert.equal((await worker.fetch(req, env)).status, 400);
-  assert.equal((await worker.fetch(req, {
-    SITE_ORIGIN: 'https://other.test'
-  })).status, 403);
+test('avatar resolver restricts origin, method, content type and target path', async () => {
+  const site = 'https://hitandthrow.github.io';
+  const status = async (body, origin = site, type = 'text/plain') =>
+    (await resolver.fetch(new Request('https://resolver.example/api/avatar', {
+      method: body ? 'POST' : 'GET', body,
+      headers: { Origin: origin, 'Content-Type': type }
+    }))).status;
+  for (const p of ['../track/foo', 'https://external.test', '/a', 'a/%2e%2e/b', 'a/../b', 'a#frag']) {
+    assert.equal(imagePath(p), '');
+    assert.equal(await status(p), 400);
+  }
+  assert.equal(await status('photo', 'https://other.test'), 403);
+  assert.equal(await status(undefined), 405);
+  assert.equal(await status('photo', site, 'application/json'), 415);
+});
+test('a malformed upstream response or foreign URL cannot become the captain photo', async t => {
+  let result;
+  t.mock.method(globalThis, 'fetch', async () => result);
+  for (result of [Response.json({url: 'https://example.org/p.png'}), new Response('offline', {status:503}), new Response('bad JSON')]) {
+    const res = await resolver.fetch(new Request('https://resolver.example/api/avatar', {
+      method:'POST', body:'file/v1/photo.jpg', headers:{Origin:'https://hitandthrow.github.io'}
+    }));
+    assert.equal(res.ok, false);
+    assert.equal(await res.text(), '');
+  }
 });
 test('reject unrelated avatar hosts, preserve signed photo URLs', async () => {
   assert.equal(await avatarURL('https://example.org/bad.png'), '');

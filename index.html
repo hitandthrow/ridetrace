@@ -14,14 +14,13 @@
 </head>
 <body>
 <header>
-  <a class="brand" href="./" aria-label="RideTrace home"><img width="39" height="39" src="assets/logo.svg" alt="">Ride<span>Trace</span></a>
+  <a class="brand" href="./" aria-label="RideTrace by Subodh, home"><img width="39" height="39" src="assets/logo.svg" alt=""><span class="wordmark">Ride<span>Trace</span><small>by Subodh</small></span></a>
   <div class="tripNav">
     <button class="square" id="back" aria-label="Stop tracking and go back" title="Back"><i data-i="arrow-left"></i></button>
     <div id="state" role="status"></div>
   </div>
   <nav>
     <button id="share" class="square" aria-label="Share tracking link" title="Share ride" hidden><i data-i="share-2"></i></button>
-    <button id="pause" class="square" aria-label="Pause demo" hidden><i data-i="pause"></i></button>
     <button id="help" aria-label="How it works"><i data-i="circle-help"></i><span>How it works</span></button><span class="divider"></span>
   <button id="theme" class="square" aria-label="Dark mode" title="Dark mode"><i data-i="moon"></i></button></nav>
 </header>
@@ -29,11 +28,10 @@
   <section class="atlas" aria-label="Ride map">
     <div id="map"></div>
     <div id="gmap" hidden></div>
-    <div id="caption"><i data-i="route"></i>Demo route<span>·</span>Bengaluru</div>
     <div class="controls">
     <button id="expand" class="control square" aria-label="Full screen map" title="Full screen map"><i data-i="expand"></i></button>
       <button id="follow" class="square control" title="Follow captain" aria-label="Follow captain" hidden><i data-i="navigation"></i></button>
-      <button id="fit" class="square control" title="Fit route" aria-label="Fit route"><i data-i="scan"></i></button>
+      <button id="fit" class="square control" title="Center map" aria-label="Center map"><i data-i="scan"></i></button>
       <button id="locate" class="square control" title="My location" aria-label="My location"><i data-i="locate-fixed"></i></button>
       <div class="zoom control">
         <button id="plus" class="square" aria-label="Zoom in" title="Zoom in"><i data-i="plus"></i></button>
@@ -58,7 +56,6 @@
         </div>
         <div id="error" role="alert" hidden><span></span> <a id="official" target="_blank" rel="noreferrer" hidden>Open in Rapido ↗</a></div>
         <button class="primary" id="submit">Track ride<i data-i="arrow-right"></i></button>
-        <button type="button" id="demo" class="secondary"><i data-i="circle-play"></i>Try a demo ride</button>
       </form>
       <div class="privacy"><i data-i="shield-check"></i>No sign-in. No ride history saved.</div>
     </div>

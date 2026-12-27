@@ -1,0 +1,15 @@
+.github/
+assets/
+components/
+tests/
+vendor/
+*.html
+*.css
+README.md
+js/app.js
+js/config.js
+js/google.js
+js/map.js
+js/sheet.js
+js/trip.js
+js/ui.js

@@ -1,7 +1,8 @@
 node_modules/
 _site/
-.wrangler/
 .env
 .env.*
-.dev.vars*
 .DS_Store
+.vercel/
+vendor/ride.js
+vendor/ride.css

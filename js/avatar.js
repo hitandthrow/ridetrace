@@ -30,8 +30,9 @@ export async function avatarURL(raw, resolver, signal) {
     if (!path) return '';
     const endpoint = new URL(resolver);
     if (endpoint.protocol !== 'https:' || endpoint.username || endpoint.password) return '';
-    endpoint.searchParams.set('u', path);
     const response = await fetch(endpoint, {
+      method: 'POST',
+      body: path,
       credentials: 'omit',
       redirect: 'error',
       referrerPolicy: 'no-referrer',
