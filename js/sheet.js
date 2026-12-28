@@ -38,13 +38,6 @@ export function resetSheet() {
   setCollapsed(false);
   document.body.classList.remove('typing');
 }
-export function expandSheet() {
-  if (panel.classList.contains('compact')) setCollapsed(false);
-  requestAnimationFrame(() => content.scrollTo({
-    top: content.scrollHeight,
-    behavior: reduced.matches ? 'auto' : 'smooth'
-  }));
-}
 phone.addEventListener('change', resetSheet);
 grab.onclick = e => {
   if (e.detail && suppressTap) return;

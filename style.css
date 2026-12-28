@@ -25,7 +25,7 @@ a{color:var(--accent)}
 .icon{width:20px;height:20px;flex:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round;fill:none}
 
 body:has(main){overflow:hidden;overscroll-behavior:none}
-header,nav,.brand,.row,.field,.privacy,.captain,#vehicle,.vehicleInfo,.tripNav{display:flex;align-items:center}
+header,nav,.brand,.row,.field,.privacy,.captain,#rating,.vehicleInfo,.tripNav{display:flex;align-items:center}
 header{position:fixed;inset:calc(env(safe-area-inset-top) + 25px) var(--unit) auto;z-index:5;justify-content:space-between;pointer-events:none}
 header>*{pointer-events:auto}
 nav,header .brand,.tripNav,.control{
@@ -119,12 +119,26 @@ textarea{height:110px;resize:vertical}
 #state.live:before{box-shadow:0 0 0 4px #19be9224}
 .journey{gap:8px}
 #phase{font-size:23px;line-height:1.22;letter-spacing:-.9px}
-#updated,#source,#vehicle,.stops small,#extra dt{color:var(--muted);font-size:13px}
+#updated,#source,#rating,.stops small{color:var(--muted);font-size:13px}
 #updated{display:block;margin-top:5px}
 #estimate{text-align:right}
 #eta{color:var(--accent);font:800 27px/1.2 var(--title);letter-spacing:-1.1px;white-space:nowrap}
 #source{font-size:12px;white-space:nowrap}
 #warning{background:var(--soft);padding:10px;border-radius:12px;color:var(--ink)}
+.rideFacts{display:grid;grid-template-columns:1.35fr 1fr 1fr;align-items:center;margin:15px 0 0;padding:10px 0;border-block:1px solid var(--edge)}
+.rideFacts>div{min-width:0;overflow-wrap:anywhere;padding:0 10px}
+.rideFacts>div+div{border-left:1px solid var(--edge);text-align:center}
+.rideFacts>div:last-child{padding-right:0}
+.rideFacts dt{font-size:12px;color:var(--muted);line-height:1.3}
+.rideFacts dd{font-size:14px;font-weight:650;margin:2px 0 0;line-height:1.35}
+.rideFacts .serviceFact{position:relative;padding-left:42px}
+#serviceIcon{display:grid;place-items:center;position:absolute;left:0;top:50%;transform:translateY(-50%);border-radius:12px;background:var(--soft);color:var(--accent);width:35px;height:35px}
+#serviceIcon .icon{width:25px;height:25px}
+#fare{font:800 18px/1.1 var(--title);letter-spacing:-.35px;color:var(--accent)}
+#payment{text-transform:capitalize}
+.tripCode{padding:12px 0;border-top:1px solid var(--edge);font-size:12px;color:var(--muted)}
+.tripCode span:first-child{flex:none}
+#code{overflow-wrap:anywhere;text-align:right;font-variant-numeric:tabular-nums}
 .captain{background:var(--wash);border:1px solid var(--edge);margin:22px 0;padding:15px;border-radius:18px}
 #avatar{width:48px;height:48px;display:grid;place-items:center;border-radius:50%;flex:none;overflow:hidden;color:#654485;font:800 17px var(--title);background:linear-gradient(145deg,#eee1ff,#f5d9e1)}
 #avatar img{width:100%;height:100%;object-fit:cover}
@@ -132,26 +146,19 @@ textarea{height:110px;resize:vertical}
 .vehicleInfo{gap:8px;flex-wrap:wrap;margin-top:4px}
 #plate{border:1px solid var(--line);border-radius:5px;background:var(--paper);font-size:11px;letter-spacing:.25px;padding:1px 5px}
 .grow{flex:1;min-width:0;overflow-wrap:anywhere}
-#vehicle{gap:4px;flex-wrap:wrap;margin-top:3px}
-#vehicle .icon{width:15px;height:15px;fill:#f7b53d;color:#f7b53d}
+#rating{gap:4px;line-height:1.3}
+#rating .icon{width:15px;height:15px;fill:#f7b53d;color:#f7b53d}
 #call{background:var(--soft)}
 .stops{overflow-wrap:anywhere;font-size:14px;font-weight:550}
 .stops>div{position:relative;padding:0 0 17px 28px}
 .stops>div:before{content:'';position:absolute;left:2px;top:5px;border:4px solid #28b797;border-radius:50%;width:6px;height:6px}
 .stops>div+div:before{border-color:#ee4980;border-radius:4px}
 .stops>div:first-child:after{content:'';position:absolute;left:8px;top:22px;bottom:-2px;border-left:2px dashed var(--line)}
-#more{border-top:1px solid var(--edge);padding-top:17px;width:100%;justify-content:space-between;font-size:14px}
-#more[aria-expanded=true] .icon{transform:rotate(180deg)}
 
-#extra{margin:5px 0 13px} #extra dl{margin:0}
-#extra .row{margin-top:12px;font-size:14px}
-#extra dd{text-align:right;max-width:72%;font-weight:600;overflow-wrap:anywhere;margin:0}
 #call{background:var(--paper);box-shadow:var(--float);color:var(--green)}
 #otpRow{background:var(--soft);margin:-9px 0 18px;padding:0 15px;border-radius:14px;font-size:14px}
 #otpRow strong,#otp{display:flex;align-items:center;gap:9px}
 #otp{font-variant-numeric:tabular-nums;letter-spacing:2px;color:var(--accent);min-height:46px}
-#more{height:52px;padding:0}
-#vehicle{margin:0;line-height:1.3}
 .stops small{display:block;margin:0 0 3px;font-weight:450}
 .stops>div{font-size:15px}
 body.full header,body.full #sheet{display:none}
@@ -238,13 +245,15 @@ body.full .atlas{inset:0}
   .pin.below>span{top:33px}
   #ride{padding:0 20px 6px}
   .journey{padding:3px 0}
+  .rideFacts{margin-top:10px;padding:9px 0}
+  .compact .rideFacts{border-bottom:0;padding-bottom:0}
+  .tripCode{padding:10px 0}
   #phase{font-size:21px}
   #eta{font-size:25px}
   .captain{margin:14px 0 18px;padding:12px;gap:10px}
   #avatar{height:48px;width:48px;font-size:15px}
   #otpRow{margin:-7px 0 15px}
   .stops>div{font-size:14px;padding-bottom:14px}
-  #more{height:48px}
   .compact #routeSummary,.compact #rideContent,.compact .hero,.compact .trail,.compact #search>:not(.intro),.compact .privacy{display:none}
   .compact .intro{min-height:0;margin:0 0 19px;padding:0;justify-content:center}
   .compact h1{font-size:20px;letter-spacing:-.7px}
@@ -252,7 +261,7 @@ body.full .atlas{inset:0}
 
   .compact #ride{padding-bottom:15px}
   .compact #sheetContent{pointer-events:none}
-  .compact #grab:after{content:'';position:absolute;inset:0 0 -72px}
+  .compact #grab:after{content:'';position:absolute;inset:0 0 -145px}
   body.typing main{height:var(--visible,100dvh);top:var(--offset,0)}
   body.typing #sheet{max-height:calc(100% - 76px)}
   body.typing .intro,body.typing .privacy,body.typing .controls{display:none}
@@ -270,6 +279,12 @@ body.full .atlas{inset:0}
   #paste .icon{display:none}
   .field{gap:7px;padding-left:11px}
   #phase{font-size:19px}
+  .rideFacts>div{padding-inline:5px}
+  .rideFacts .serviceFact{padding-left:33px}
+  #serviceIcon{width:29px;height:32px;border-radius:9px}
+  #serviceIcon .icon{width:22px;height:22px}
+  .rideFacts dd{font-size:13px}
+  #fare{font-size:16px}
   #eta{font-size:22px}
   #state{font-size:12px}
   .tracking #help{padding:0;width:39px}
@@ -305,7 +320,6 @@ body.full .atlas{inset:0}
 }
 @media(max-width:960px) and (min-height:510px){
   .journey{position:sticky;top:0;background:var(--paper);box-shadow:0 7px 0 var(--paper);z-index:2}
-  #sheet:has(#extra:not([hidden])){max-height:max(60%,min(68%,calc(100% - 255px)))}
 }
 @media(max-width:960px){
   .tracking .short .pin.pickup>span{top:32px;left:0;transform:translate(-50%,-50%)}

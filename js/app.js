@@ -25,8 +25,7 @@ import {
   avatarURL
 } from './avatar.js';
 import {
-  resetSheet,
-  expandSheet
+  resetSheet
 } from './sheet.js';
 import {
   showMap,
@@ -34,7 +33,7 @@ import {
 } from './map.js';
 
 document.querySelectorAll('[data-i]').forEach(i => i.outerHTML = icon(i.dataset.i));
-// Load the compiled Astryx components only once a ride is opened.
+// Load the avatar component only once a ride is opened.
 let widgets, widgetsLoading;
 
 function drawWidgets(s) {
@@ -43,15 +42,10 @@ function drawWidgets(s) {
     widgetsLoading ??= import('../vendor/ride.js').then(module => {
       widgets = module;
       drawWidgets(session);
-    }).catch(() => {}); // plain HTML metadata and initials remain available
+    }).catch(() => {}); // Plain text initials remain available.
     return;
   }
   widgets.renderAvatar($('avatar'), s.trip.name || 'Rapido', s.image);
-  widgets.renderDetails($('extra'), {
-    'Estimated fare': $('fare').textContent,
-    'Payment': $('payment').textContent,
-    'Trip ID': $('code').textContent
-  });
 }
 let key = MAPS_KEY,
   session, mapsBroken = false, googleReady = false;
@@ -81,17 +75,14 @@ function clearRide() {
   $('otp').removeAttribute('aria-label');
   $('otpRow').hidden = true;
   $('ride').hidden = true;
-  $('extra').hidden = true;
-  $('more').setAttribute('aria-expanded', 'false');
   widgets?.clear($('avatar'));
-  widgets?.clear($('extra'));
   $('avatar').replaceChildren();
   $('avatar').removeAttribute('aria-label');
   $('call').removeAttribute('href');
   $('shareUrl').value = '';
   $('directions').removeAttribute('href');
   $('routeSummary').hidden = true;
-  for (const id of ['name', 'vehicle', 'plate', 'code', 'pickup', 'drop', 'payment', 'fare', 'otp', 'source', 'eta', 'updated', 'warning']) put(id, '');
+  for (const id of ['name', 'rating', 'service', 'serviceIcon', 'plate', 'code', 'pickup', 'drop', 'payment', 'fare', 'otp', 'source', 'eta', 'updated', 'warning']) put(id, '');
   $('warning').hidden = true;
   $('home').hidden = false;
   $('sheetContent').scrollTop = 0;
@@ -150,12 +141,6 @@ $('back').onclick = () => {
   if (!matchMedia('(pointer:coarse)').matches) $('trip').focus({
     preventScroll: true
   })
-};
-$('more').onclick = () => {
-  const open = $('extra').hidden;
-  $('extra').hidden = !open;
-  $('more').setAttribute('aria-expanded', String(open));
-  if (open) expandSheet();
 };
 $('otp').onclick = () => {
   session.reveal = !session.reveal;
@@ -312,8 +297,11 @@ function render(s, trip) {
   put('state', live ? (trip.terminal ? 'Ride ended' : 'Live tracking') : 'Snapshot');
   put('phase', titles[trip.phase]);
   put('name', trip.name || 'Rapido captain');
-  put('vehicle', [trip.rating, trip.service].filter(Boolean).join(' · '));
-  if (trip.rating) $('vehicle').insertAdjacentHTML('afterbegin', icon('star'));
+  $('serviceIcon').innerHTML = icon(trip.vehicleIcon);
+  put('service', trip.service);
+  put('rating', trip.rating);
+  $('rating').hidden = !trip.rating;
+  if (trip.rating) $('rating').insertAdjacentHTML('afterbegin', icon('star'));
   put('plate', trip.number);
   $('plate').hidden = !trip.number;
   avatar(s);
@@ -322,9 +310,12 @@ function render(s, trip) {
   else $('call').removeAttribute('href');
   put('pickup', trip.from || 'Address unavailable');
   put('drop', trip.to || 'Address unavailable');
-  put('fare', trip.fare ? '₹' + trip.fare : '—');
-  put('payment', trip.payment || '—');
-  put('code', trip.code || s.id || '—');
+  put('fareLabel', trip.phase === 'done' ? 'Fare' : 'Est. fare');
+  put('fare', trip.fare ? '₹' + trip.fare.replace(/^₹\s*/, '') : '—');
+  put('payment', /^upi$/i.test(trip.payment) ? 'UPI' : trip.payment.replace(/_/g, ' ') || '—');
+  // Keep the private tracking token out of the always-visible summary.
+  $('tripCode').hidden = !trip.code;
+  put('code', trip.code);
   updateOTP(s);
   drawWidgets(s);
   if (googleReady) showMap(trip, first);

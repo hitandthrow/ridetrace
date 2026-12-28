@@ -65,6 +65,11 @@
         <div><h2 id="phase"></h2><span id="updated"></span></div>
         <div id="estimate" hidden><div id="eta" aria-live="polite"></div><small id="source"></small></div>
       </div>
+      <dl class="rideFacts">
+        <div class="serviceFact"><dt>Vehicle</dt><dd><span id="serviceIcon"></span><span id="service"></span></dd></div>
+        <div><dt id="fareLabel">Est. fare</dt><dd id="fare"></dd></div>
+        <div><dt>Payment</dt><dd id="payment"></dd></div>
+      </dl>
       <div id="routeSummary" role="status" hidden>
         <span id="routeNote"></span>
         <a id="directions" target="_blank" rel="noreferrer" hidden>Open in Google Maps ↗</a>
@@ -73,7 +78,7 @@
       <div id="rideContent">
       <div class="row captain">
         <div id="avatar" role="img"></div>
-        <div class="grow"><strong id="name"></strong><div class="vehicleInfo"><div id="vehicle"></div><b id="plate"></b></div></div>
+        <div class="grow"><strong id="name"></strong><div class="vehicleInfo"><div id="rating"></div><b id="plate"></b></div></div>
         <a id="call" class="square" aria-label="Call captain" title="Call captain" hidden><i data-i="phone"></i></a>
       </div>
       <div class="row" id="otpRow" hidden><strong><i data-i="key-round"></i>Trip OTP</strong><button id="otp"></button></div>
@@ -81,12 +86,7 @@
         <div><small>Pickup</small><div id="pickup"></div></div>
         <div><small>Drop-off</small><div id="drop"></div></div>
       </div>
-      <button id="more" aria-controls="extra" aria-expanded="false">Trip details<i data-i="chevron-down"></i></button>
-      <div id="extra" hidden><dl>
-        <div class="row"><dt>Estimated fare</dt><dd id="fare"></dd></div>
-        <div class="row"><dt>Payment</dt><dd id="payment"></dd></div>
-        <div class="row"><dt>Trip ID</dt><dd id="code"></dd></div>
-      </dl></div>
+      <div class="row tripCode" id="tripCode"><span>Trip ID</span><span id="code"></span></div>
       </div>
     </section>
     </div>

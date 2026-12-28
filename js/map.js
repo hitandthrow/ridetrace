@@ -153,7 +153,7 @@ function render() {
     pickup,
     drop,
     pos,
-    mode,
+    vehicleIcon,
     path
   } = current;
   line(path, '#ffffff', 11);
@@ -170,11 +170,7 @@ function render() {
     return
   }
   const start = lastPoint || pos;
-  const change = addPin(start, 'driver', '<div>' + icon(({
-    car: 'car',
-    auto: 'bus-front',
-    bike: 'motorbike'
-  })[mode] || 'navigation') + '</div>');
+  const change = addPin(start, 'driver', '<div>' + icon(vehicleIcon) + '</div>');
   const distance = metres(start, pos);
   const duration = reduced.matches || distance < 1 || distance > 800 ? 0 : 2300;
   const interpolate = motion(start, pos, path);

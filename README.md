@@ -13,7 +13,7 @@ npm test
 python3 -m http.server 4781 --bind 127.0.0.1
 ```
 
-Open [the local tracker](http://127.0.0.1:4781/). On phones, drag or tap the sheet handle to keep the map open with the ride status and ETA. Tap it again to return to the full details.
+Open [the local tracker](http://127.0.0.1:4781/). On phones, drag or tap the sheet handle to keep the map open with the ride status, ETA, vehicle, fare and payment method. Tap it again to return to the full details.
 
 ## GitHub Pages
 
@@ -38,13 +38,14 @@ For a separate deployment, set the Vercel project’s `SITE_ORIGIN` to your Page
 - Accepted inputs include raw alphanumeric IDs, `https://trk.rapido.bike/RAPIDO/<id>`, shared text containing that URL, `#id=<id>`, and `?id=<id>` on the homepage. New shares use the URL fragment. Treat the entire link as private.
 - **Live route** comes from Rapido's encoded `polyline` at precision 5. A missing or malformed line leaves the markers only. Movement between GPS fixes follows nearby turns on that polyline when possible. The marker ends at the reported coordinates.
 - **Completed rides** show pickup and destination with the full Rapido route when available. A partial final leg is ignored. The current tab can reuse continuous in-ride positions near both stops or a previous full in-ride route. These are labeled separately and cleared when tracking stops. If neither is available and both stops are known, a live link can make one billable Google Routes request for an estimated driving path. This estimate may differ from the actual ride. If that request fails, the markers and a Google Maps directions link remain. Cancelled rides and snapshots never request estimates.
+- **Vehicle and fare** stay visible when the mobile sheet is collapsed. The summary and moving map marker share distinct icons for Bike, E-rickshaw, Auto, Cab and Cab XL. The amount comes from Rapido’s `pricing.amount` and is labeled as an estimate until completion. The panel shows a trip ID only when Rapido returns a `uniqueId`.
 - **ETA** comes directly from each Rapido tracking response. For pickup, the app prefers `eta`. During a ride, it prefers `riderLocation.eta`. If the preferred value is unavailable, it checks the other field. An unavailable or interrupted estimate is hidden. Google does not supply the ETA.
 - **OTP** is masked and can be revealed only for known pre-start states when present. Starting a ride clears the code and locks it out for that tracking session, even if a late pre-start response arrives. Hidden tabs, interrupted updates and unknown statuses do not expose a code.
 - **Snapshot** under How it works displays a single response without polling or photo resolution. The map can request tiles for the displayed area. See [privacy and terms](privacy.html).
 
 ## Components and verification
 
-The mobile panel adapts the [21st.dev Astryx Bottom Sheet](https://21st.dev/@Astryxdesign/components/astryx-bottom-sheet) interaction pattern for a non-modal map. The Astryx Avatar and MetadataList components load on demand. The Pages workflow builds `vendor/ride.js` and `vendor/ride.css` from the source and lockfile in `components/`. Unit tests use synthetic data.
+The mobile panel adapts the [21st.dev Astryx Bottom Sheet](https://21st.dev/@Astryxdesign/components/astryx-bottom-sheet) interaction pattern for a non-modal map. The Astryx Avatar component loads on demand. The Pages workflow builds `vendor/ride.js` and `vendor/ride.css` from the source and lockfile in `components/`. Unit tests use synthetic data.
 
 Lucide, Plus Jakarta Sans and Inter licenses are bundled in `vendor/`. The scooter illustration was created for this project with OpenAI image generation.
 

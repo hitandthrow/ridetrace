@@ -94,6 +94,26 @@ const phases = {
   pending: 'waiting'
 };
 
+// The display name and the order code can differ, e.g. Cab XL / cab_suv.
+const vehicles = {
+  bike: {label: 'Bike', icon: 'motorbike'},
+  auto: {label: 'Auto', icon: 'auto'},
+  electric: {label: 'E-rickshaw', icon: 'e-rickshaw'},
+  car: {label: 'Cab', icon: 'car'},
+  xl: {label: 'Cab XL', icon: 'cab-xl'},
+  other: {label: 'Ride', icon: 'navigation'}
+};
+
+function vehicleMode(value) {
+  const type = value.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (/^(?:e|electric)(?:rick|rik|auto)|^rickshaw(?:electric|ev)$/.test(type)) return 'electric';
+  if (/^(?:cab|car)?(?:xl|suv|muv|mpv|6seater|7seater)/.test(type)) return 'xl';
+  if (/auto|rick|riksha|tuktuk/.test(type)) return 'auto';
+  if (/bike|scoot|motor/.test(type)) return 'bike';
+  if (/cab|car|sedan|hatchback|taxi/.test(type)) return 'car';
+  return 'other';
+}
+
 // ETA values are minutes supplied by Rapido. Zero is a valid value.
 function minutes(value) {
   const match = str(value).match(/^(\d{1,4}(?:\.\d+)?)\s*(?:min(?:ute)?s?)?$/i);
@@ -107,14 +127,21 @@ export function normalize(raw) {
   const phase = phases[status] || 'unknown';
   const rider = data.riderObj || {},
     info = rider.riderInfo || {};
-  const service = str(data.serviceType?.service?.displayName || data.orderType);
-  const type = (service + ' ' + str(data.orderType)).toLowerCase();
-  const mode = /bike|scoot|motor/.test(type) ? 'bike' : /auto|rick/.test(type) ? 'auto' : /car|cab|sedan|suv/.test(type) ? 'car' : 'other';
+  const display = str(data.serviceType?.service?.displayName || data.serviceType?.displayName || data.serviceType);
+  const order = str(data.orderType);
+  const named = vehicleMode(display), coded = vehicleMode(order);
+  // A generic display name can have a more specific order code.
+  const mode = named === 'other' || (named === 'auto' && coded === 'electric') ||
+    (named === 'car' && coded === 'xl') ? coded : named;
+  const vehicle = vehicles[mode];
+  const service = mode === 'other' ? display || order || vehicle.label :
+    named === mode && !display.includes('_') ? display : vehicle.label;
   const mobile = str(info.mobile).replace(/[\s()-]/g, '');
   return {
     phase,
     terminal: ['done', 'cancelled'].includes(phase),
     mode,
+    vehicleIcon: vehicle.icon,
     service,
     pickup: point(data.pickupLocation),
     drop: point(data.dropLocation),
