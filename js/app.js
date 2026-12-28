@@ -13,6 +13,7 @@ import {
   API,
   parseID,
   normalize,
+  arrivalTime,
   rideHistory,
   remainingMetres,
   distanceLabel,
@@ -87,6 +88,8 @@ function clearRide(nextID = '') {
   $('directions').removeAttribute('href');
   $('directions').hidden = true;
   put('phase', '');
+  $('arrival').hidden = true;
+  put('arrivalTime', '');
   $('routeSummary').hidden = true;
   for (const id of ['name', 'rating', 'service', 'serviceIcon', 'plate', 'code', 'pickup', 'drop', 'payment', 'fare', 'otp', 'distance', 'eta', 'updated', 'warning']) put(id, '');
   $('warning').hidden = true;
@@ -217,6 +220,10 @@ async function avatar(s) {
 function clock(s) {
   if (!s?.trip || s.kind !== 'live' || s.trip.terminal) return;
   const secs = Math.floor((Date.now() - s.received) / 1000);
+  if (!$('arrival').hidden && secs < 15) {
+    if ($('updated').textContent) put('updated', '');
+    return;
+  }
   put('updated', secs < 5 ? 'Updated just now' : secs < 60 ? 'Updated ' + secs + 's ago' : 'Updated ' + Math.floor(secs / 60) + 'm ago');
 }
 setInterval(() => clock(session), 1000);
@@ -238,13 +245,17 @@ function updateJourney(s) {
     put('phase', titles[phase]);
   }
   if (terminal) put('updated', droppedAt?.date || '');
-  else if (live) clock(s);
-  else put('updated', 'Saved position · No live updates');
+  else if (!live) put('updated', 'Saved position · No live updates');
 }
 
 function updateEstimate(s) {
   const {eta, phase} = s.trip;
   const time = Number.isFinite(eta) && !s.errors ? eta + ' min' : '';
+  const arrival = time && s.kind === 'live' ? arrivalTime(s.received, eta) : '';
+  $('arrival').hidden = !arrival;
+  put('arrivalLabel', phase === 'pickup' ? 'Est. pickup' : 'Est. drop-off');
+  put('arrivalTime', arrival);
+  clock(s);
   const distance = s.errors ? '' : distanceLabel(remainingMetres(s.trip));
   $('estimate').hidden = !time && !distance;
   if ($('eta').textContent !== time) put('eta', time);

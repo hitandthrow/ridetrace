@@ -127,6 +127,8 @@ textarea{height:110px;resize:vertical}
 #phase{font-size:23px;line-height:1.22;letter-spacing:-.9px}
 #updated,#source,#rating,.stops small{color:var(--muted);font-size:13px}
 #phase strong{font-weight:inherit;white-space:nowrap;color:var(--green);font-variant-numeric:tabular-nums}
+#arrival{margin-top:5px;color:var(--muted);font-size:14px}
+#arrival strong{color:var(--ink);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 #updated{display:block;margin-top:5px}
 #updated:empty{display:none}
 #estimate{text-align:right}
@@ -293,6 +295,7 @@ body.full .atlas{inset:0}
   #paste .icon{display:none}
   .field{gap:7px;padding-left:11px}
   #phase{font-size:19px}
+  #arrival{font-size:13px}
   #directions{padding:0 8px;gap:1px}
   .rideFacts>div{padding-inline:5px}
   .rideFacts .serviceFact{padding-left:33px}

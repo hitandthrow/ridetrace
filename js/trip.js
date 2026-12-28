@@ -120,6 +120,20 @@ function minutes(value) {
   return match ? Number(match[1]) : null;
 }
 
+const timeZone = 'Asia/Kolkata';
+const indiaClock = new Intl.DateTimeFormat('en-US', {timeZone, hour: 'numeric', minute: '2-digit', hour12: true});
+const indiaDay = new Intl.DateTimeFormat('en-GB', {timeZone, day: 'numeric', month: 'short'});
+const clockText = ms => indiaClock.format(ms).replace(/\s+/g, ' ');
+
+// Anchor the countdown to the response, never to the ticking UI clock.
+export function arrivalTime(received, eta) {
+  if (!Number.isFinite(received) || !Number.isFinite(eta) || eta < 0) return '';
+  const arrival = received + eta * 60000;
+  const time = clockText(arrival);
+  const day = indiaDay.format(arrival);
+  return day === indiaDay.format(received) ? time : time + ' · ' + day;
+}
+
 // Rapido can supply just a local clock reading. Never attach the viewer's
 // current date to it. Only absolute timestamps need conversion to India time.
 function dropTime(value) {
@@ -142,11 +156,9 @@ function dropTime(value) {
     ms = Date.parse(raw);
   }
   if (!Number.isFinite(ms) || ms <= 0) return null;
-  const zone = {timeZone: 'Asia/Kolkata'};
-  const date = new Date(ms);
   return {
-    time: date.toLocaleTimeString('en-US', {...zone, hour: 'numeric', minute: '2-digit', hour12: true}).replace(/\s+/g, ' '),
-    date: date.toLocaleDateString('en-GB', {...zone, day: 'numeric', month: 'short', year: 'numeric'})
+    time: clockText(ms),
+    date: new Date(ms).toLocaleDateString('en-GB', {timeZone, day: 'numeric', month: 'short', year: 'numeric'})
   };
 }
 

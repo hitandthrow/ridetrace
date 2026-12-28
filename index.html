@@ -63,6 +63,7 @@
       <div class="row journey">
         <div>
           <h2 id="phase" aria-live="polite" aria-atomic="true"></h2>
+          <div id="arrival" hidden><span id="arrivalLabel"></span> <strong id="arrivalTime"></strong></div>
           <span id="updated"></span>
           <div id="routeSummary" role="status" hidden><span id="routeNote"></span></div>
         </div>
@@ -111,7 +112,7 @@
       <li>Paste the shared link or trip ID, then select <b>Track ride</b>.</li>
       <li>Follow the captain to pickup, then to the destination. Drag the handle to resize the panel, or tap the frame icon to see the whole route.</li>
     </ol>
-    <p>Rapido provides the ETA. RideTrace estimates the distance left along the latest route to pickup or drop-off.</p>
+    <p>RideTrace uses Rapido’s ETA to estimate pickup or drop-off time in India (IST). Distance left is calculated along the latest route.</p>
     <p>Only track rides shared with you. Anyone with the link may see sensitive trip details.</p>
     <details id="settings"><summary>Map settings</summary>
       <p id="keyStatus"></p>
