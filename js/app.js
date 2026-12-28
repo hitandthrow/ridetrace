@@ -259,12 +259,12 @@ async function completedRoute(s) {
   if (!url || trip.path.length || !googleReady || s.kind !== 'live') return;
 
   put('routeNote', 'Finding a route…');
-  let timeout;
-  const limit = new Promise(resolve => {
-    timeout = setTimeout(() => resolve([]), 12000);
-  });
-  const path = await Promise.race([estimateRoute(trip), limit]).catch(() => []);
-  clearTimeout(timeout);
+  // Keep the directions link usable while a slow Maps response is in flight.
+  const slow = setTimeout(() => {
+    if (session === s) put('routeNote', 'Route is taking longer than usual.');
+  }, 12000);
+  const path = await estimateRoute(trip).catch(() => []);
+  clearTimeout(slow);
   if (session !== s) return;
   if (!googleReady || !path.length) return put('routeNote', 'Full route unavailable');
   put('routeNote', 'Estimated Google Maps route');
