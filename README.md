@@ -26,6 +26,8 @@ See [GitHub Pages workflows](https://docs.github.com/en/pages/getting-started-wi
 
 ## Captain photos
 
+RideTrace recognizes both Rapido tracker links under `trk-api.rapido.bike/api/static/` and customer photo links under `customer.rapido.bike/static/file/v1/`. Both use the same resolver, including on completed rides.
+
 [api/avatar.js](api/avatar.js) runs separately as a Vercel Function. The browser posts only the image path suffix and its query as plain text. The function requests the corresponding Rapido `/api/static/` resource with the tracker origin, referrer and mobile user agent. It returns a signed HTTPS image URL from an allowed Google host with private, no-store headers. The browser then loads the image. No ride ID, OTP or location is sent to this function by the tracker. If photo resolution fails, the avatar shows initials and retries after a minute during live tracking.
 
 For a separate deployment, set the Vercel project’s `SITE_ORIGIN` to your Pages origin without a path or trailing slash. The default is `https://hitandthrow.github.io`. Run `vercel deploy --prod` from the project root and set the GitHub Actions repository variable `AVATAR_RESOLVER` to the production URL ending in `/api/avatar`. Rerun the Pages workflow. Deploy function changes separately. Origin filtering restricts browsers and does not authenticate callers.

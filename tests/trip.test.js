@@ -181,6 +181,43 @@ test('avatar resolver preserves the image query and never sends ride information
   assert.equal(await avatarURL(original, 'https://resolver.example/'), signed);
   assert.equal(calls, 2);
 });
+test('completed trips use the same resolver for customer and tracker photo URLs', async t => {
+  const path = 'file/v1/example/image/profile.jpg?qos=3';
+  const endpoint = 'https://resolver.example/api/avatar';
+  const signed = 'https://storage.googleapis.com/example/avatar.jpg?signature=example';
+  const spy = t.mock.method(globalThis, 'fetch', async (url, opts) => {
+    assert.equal(url.href, endpoint);
+    assert.equal(opts.method, 'POST');
+    assert.equal(opts.body, path);
+    assert.equal(opts.credentials, 'omit');
+    return Response.json({url: signed});
+  });
+  for (const prefix of ['https://customer.rapido.bike/static/', 'https://trk-api.rapido.bike/api/static/']) {
+    const trip = normalize({
+      status: 'dropped',
+      riderObj: {riderInfo: {profilePicture: prefix + path}}
+    });
+    assert.equal(await avatarURL(trip.photo, endpoint), signed);
+  }
+  assert.equal(spy.mock.callCount(), 2);
+});
+test('reject unexpected customer photo hosts, credentials and paths before fetching', async t => {
+  const spy = t.mock.method(globalThis, 'fetch', async () => {});
+  for (const prefix of [
+    'http://customer.rapido.bike/static/',
+    'https://customer.rapido.bike.example.org/static/',
+    'https://user@customer.rapido.bike/static/',
+    'https://customer.rapido.bike:8443/static/',
+    'https://customer.rapido.bike/static-other/',
+    'https://customer.rapido.bike/static/unrelated/',
+    'https://customer.rapido.bike/static/../'
+  ]) {
+    assert.equal(await avatarURL(prefix + 'file/v1/example/image/photo.jpg', 'https://resolver.example'), '');
+  }
+  const unexpectedQuery = 'https://customer.rapido.bike/static/file/v1/example/image/photo.jpg?token=example';
+  assert.equal(await avatarURL(unexpectedQuery, 'https://resolver.example'), '');
+  assert.equal(spy.mock.callCount(), 0);
+});
 test('avatar resolver restricts origin, method, content type and target path', async () => {
   const site = 'https://hitandthrow.github.io';
   const status = async (body, origin = site, type = 'text/plain') =>

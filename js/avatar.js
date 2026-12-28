@@ -1,5 +1,9 @@
 const API = 'https://trk-api.rapido.bike';
-const prefix = '/api/static/';
+// The customer and tracker APIs use different prefixes for the same file.
+const photoPrefixes = new Map([
+  [API, '/api/static/'],
+  ['https://customer.rapido.bike', '/static/']
+]);
 
 // Accept only an avatar path, never a trip ID, absolute proxy target or credentials.
 export function imagePath(input) {
@@ -25,9 +29,11 @@ export async function avatarURL(raw, resolver, signal) {
   if (!resolver || !raw) return '';
   try {
     const source = new URL(raw, API);
-    if (source.origin !== API || !source.pathname.startsWith(prefix)) return '';
+    const prefix = photoPrefixes.get(source.origin);
+    if (!prefix || source.username || source.password || !source.pathname.startsWith(prefix)) return '';
     const path = imagePath(source.pathname.slice(prefix.length) + source.search);
     if (!path) return '';
+    if (source.origin !== API && !/^file\/v1\/[\w.-]+\/image\/[\w.-]+(?:\?qos=\d+)?$/.test(path)) return '';
     const endpoint = new URL(resolver);
     if (endpoint.protocol !== 'https:' || endpoint.username || endpoint.password) return '';
     const response = await fetch(endpoint, {
