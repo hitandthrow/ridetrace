@@ -14,6 +14,8 @@ import {
   parseID,
   normalize,
   rideHistory,
+  remainingMetres,
+  distanceLabel,
   directionsURL,
   titles
 } from './trip.js';
@@ -86,7 +88,7 @@ function clearRide(nextID = '') {
   $('directions').hidden = true;
   put('phase', '');
   $('routeSummary').hidden = true;
-  for (const id of ['name', 'rating', 'service', 'serviceIcon', 'plate', 'code', 'pickup', 'drop', 'payment', 'fare', 'otp', 'source', 'eta', 'updated', 'warning']) put(id, '');
+  for (const id of ['name', 'rating', 'service', 'serviceIcon', 'plate', 'code', 'pickup', 'drop', 'payment', 'fare', 'otp', 'distance', 'eta', 'updated', 'warning']) put(id, '');
   $('warning').hidden = true;
   $('home').hidden = false;
   $('sheetContent').scrollTop = 0;
@@ -242,12 +244,17 @@ function updateJourney(s) {
 
 function updateEstimate(s) {
   const {eta, phase} = s.trip;
-  const available = Number.isFinite(eta) && !s.errors;
-  $('estimate').hidden = !available;
-  put('eta', available ? eta + ' min' : '');
-  put('source', available ? 'Rapido' : '');
+  const time = Number.isFinite(eta) && !s.errors ? eta + ' min' : '';
+  const distance = s.errors ? '' : distanceLabel(remainingMetres(s.trip));
+  $('estimate').hidden = !time && !distance;
+  if ($('eta').textContent !== time) put('eta', time);
+  put('distance', distance);
+  $('source').hidden = !time || !!distance;
   const leg = phase === 'pickup' ? 'pickup' : 'drop-off';
-  $('estimate').title = available ? 'Rapido ETA to ' + leg : '';
+  $('estimate').title = [
+    time && 'Rapido ETA to ' + leg,
+    distance && 'Estimated distance to ' + leg + ' along the Rapido route'
+  ].filter(Boolean).join(' · ');
 }
 
 function mapStatus(message, action = '') {

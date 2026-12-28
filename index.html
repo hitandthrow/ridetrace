@@ -66,7 +66,11 @@
           <span id="updated"></span>
           <div id="routeSummary" role="status" hidden><span id="routeNote"></span></div>
         </div>
-        <div id="estimate" hidden><div id="eta" aria-live="polite"></div><small id="source"></small></div>
+        <div id="estimate" hidden>
+          <div id="eta" aria-live="polite"></div>
+          <div id="distance"></div>
+          <small id="source" hidden>Rapido</small>
+        </div>
         <a id="directions" target="_blank" rel="noreferrer" aria-label="Open directions in Google Maps" hidden>Maps<i data-i="arrow-up-right"></i></a>
       </div>
       <dl class="rideFacts">
@@ -107,6 +111,7 @@
       <li>Paste the shared link or trip ID, then select <b>Track ride</b>.</li>
       <li>Follow the captain to pickup, then to the destination. Drag the handle to resize the panel, or tap the frame icon to see the whole route.</li>
     </ol>
+    <p>Rapido provides the ETA. RideTrace estimates the distance left along the latest route to pickup or drop-off.</p>
     <p>Only track rides shared with you. Anyone with the link may see sensitive trip details.</p>
     <details id="settings"><summary>Map settings</summary>
       <p id="keyStatus"></p>

@@ -194,6 +194,50 @@ export function normalize(raw) {
   };
 }
 
+// Project a GPS fix onto the nearest segment, including long segments
+// between the sparse vertices in Rapido's route.
+function nearestSegment(path, p, limit) {
+  const scale = Math.cos(p.lat * Math.PI / 180);
+  let match = null;
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1], b = path[i];
+    const x = (b.lng - a.lng) * scale, y = b.lat - a.lat;
+    if (!x && !y) continue;
+    const dx = (p.lng - a.lng) * scale, dy = p.lat - a.lat;
+    const t = Math.max(0, Math.min(1, (dx * x + dy * y) / (x * x + y * y)));
+    const error = 111320 * Math.hypot(dx - t * x, dy - t * y);
+    if (error < limit) {
+      limit = error;
+      match = {i, t};
+    }
+  }
+  return match;
+}
+
+export function remainingMetres({phase, pickup, drop, pos, path}) {
+  const target = phase === 'ride' ? drop : phase === 'pickup' ? pickup : null;
+  if (!target || !pos || path.length < 2) return null;
+
+  // Only use a line that reaches the current stop. Allow for the road
+  // ending a little way from the address pin and for reversed geometry.
+  const first = metres(path[0], target), last = metres(path.at(-1), target);
+  if (Math.min(first, last) > 120) return null;
+  if (first < last) path = path.slice().reverse();
+  const match = nearestSegment(path, pos, 80);
+  if (!match) return null;
+  const {i, t} = match;
+  let left = (1 - t) * metres(path[i - 1], path[i]);
+  for (let j = i + 1; j < path.length; j++) left += metres(path[j - 1], path[j]);
+  return left;
+}
+
+export function distanceLabel(m) {
+  if (!Number.isFinite(m) || m < 0) return '';
+  if (m < 50) return '< 50 m left';
+  if (m < 995) return '≈ ' + (Math.round(m / 10) * 10) + ' m left';
+  return '≈ ' + (m / 1000).toFixed(1) + ' km left';
+}
+
 // Keep both GPS fixes exact. On a turn, pass through intervening Rapido
 // vertices only if they are close enough to both fixes and form a short arc.
 export function motion(start, end, path) {
@@ -207,25 +251,8 @@ export function motion(start, end, path) {
   const straight = t => interpolate(start, end, t);
   if (!path || path.length < 2 || direct < 4 || direct > 800) return straight;
 
-  function nearest(p) {
-    let best = 40,
-      index = -1;
-    for (let j = 1; j < path.length; j++) {
-      const a = path[j - 1],
-        b = path[j],
-        x = (b.lng - a.lng) * scale,
-        y = b.lat - a.lat;
-      const t = Math.max(0, Math.min(1, ((p.lng - a.lng) * scale * x + (p.lat - a.lat) * y) / (x * x + y * y || 1)));
-      const error = distance(p, interpolate(a, b, t));
-      if (error < best) {
-        best = error;
-        index = j
-      }
-    }
-    return index;
-  }
-  const i = nearest(start),
-    j = nearest(end);
+  const i = nearestSegment(path, start, 40)?.i ?? -1,
+    j = nearestSegment(path, end, 40)?.i ?? -1;
   if (i < 0 || j <= i) return straight;
   const points = [start, ...path.slice(i, j), end],
     lengths = [0];
