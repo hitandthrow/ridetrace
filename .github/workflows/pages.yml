@@ -45,6 +45,7 @@ jobs:
             .replace('MAPS_KEY = ""', () => 'MAPS_KEY = ' + JSON.stringify(key))
             .replace('AVATAR_RESOLVER = ""', () => 'AVATAR_RESOLVER = ' + JSON.stringify(avatar)));
           NODE
+          node components/version-pages.mjs
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site

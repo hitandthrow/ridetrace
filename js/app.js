@@ -49,6 +49,8 @@ function drawWidgets(s) {
 }
 let key = MAPS_KEY,
   session, mapsBroken = false, googleReady = false;
+const build = document.documentElement.dataset.build;
+const pagePath = location.pathname + (build ? '?v=' + build : '');
 const homeMap = {home: true, path: []};
 const put = (id, text) => $(id).textContent = text;
 const setError = (message = '', id = '') => {
@@ -66,7 +68,7 @@ function busy(active) {
   $('submit').querySelector('svg').classList.toggle('loading', active);
 }
 
-function clearRide() {
+function clearRide(nextID = '') {
   session?.controller.abort();
   clearTimeout(session?.timer);
   session = null;
@@ -88,7 +90,9 @@ function clearRide() {
   $('sheetContent').scrollTop = 0;
   busy(false);
   setError();
-  history.replaceState(null, '', location.pathname);
+  // Preserve a pending shared ride across reloads, including a slow map retry.
+  const target = pagePath + (nextID ? '#id=' + nextID : '');
+  if (target !== location.pathname + location.search + location.hash) history.replaceState(null, '', target);
 }
 
 function home() {
@@ -99,7 +103,7 @@ function home() {
 }
 
 function newSession(kind, id = '') {
-  clearRide();
+  clearRide(id);
   const s = {
     kind,
     id,
@@ -286,7 +290,6 @@ function render(s, trip) {
     document.body.classList.add('tracking');
     $('trip').blur();
     resetSheet();
-    if (live) history.replaceState(null, '', location.pathname + '#id=' + s.id);
     $('trip').value = '';
     if (!$('modal').open) $('back').focus({
       preventScroll: true
@@ -392,8 +395,7 @@ async function poll(s) {
   }
   if (!document.hidden) s.timer = setTimeout(() => poll(s), Math.min(60000, POLL_MS * 2 ** s.errors));
 }
-$('search').onsubmit = e => {
-  e.preventDefault();
+function trackInput() {
   const id = parseID($('trip').value);
   if (!id) {
     setError('Enter a Rapido tracking link or an alphanumeric trip ID.');
@@ -404,6 +406,10 @@ $('search').onsubmit = e => {
   const s = newSession('live', id);
   busy(true);
   poll(s);
+}
+$('search').onsubmit = e => {
+  e.preventDefault();
+  trackInput();
 };
 document.addEventListener('visibilitychange', () => {
   const s = session;
@@ -478,11 +484,15 @@ $('share').onclick = async () => {
     $('shareUrl').select();
   }
 };
-const initial = new URLSearchParams(location.hash.slice(1)).get('id') || new URLSearchParams(location.search).get('id');
-home();
-enableGoogle();
-if (initial) {
-  $('trip').value = initial;
+function openLink() {
+  const id = new URLSearchParams(location.hash.slice(1)).get('id') || new URLSearchParams(location.search).get('id');
+  if (!id) return home();
+  if (session?.id === id) return;
+  if (session) home();
+  $('trip').value = id;
   inputChanged();
-  $('search').requestSubmit();
+  trackInput();
 }
+window.addEventListener('hashchange', openLink);
+openLink();
+enableGoogle();

@@ -8,7 +8,6 @@
   <title>RideTrace · Rapido ride tracker</title>
   <link rel="icon" href="assets/logo.svg">
   <link rel="stylesheet" href="style.css">
-  <script type="module" src="js/app.js"></script>
 </head>
 <body>
 <header>
@@ -26,7 +25,7 @@
   <section class="atlas" aria-label="Ride map">
     <div id="gmap" hidden></div>
     <div id="mapStatus" role="status">
-      <span id="mapMessage">Loading Google Maps…</span>
+      <span id="mapMessage">Opening RideTrace…</span>
       <button id="mapAction" hidden>Map settings</button>
     </div>
     <div class="controls" hidden>
@@ -117,5 +116,29 @@
 </dialog>
 <div id="toast" role="status" hidden></div>
 <noscript>Enable JavaScript to track a ride.</noscript>
+<script>
+  // Keep recovery independent of the app modules. A cached page can point
+  // to a build that GitHub Pages no longer serves.
+  (() => {
+    const retry = document.getElementById('mapAction');
+    const message = document.getElementById('mapMessage');
+    const url = new URL(location.href);
+    function reload() {
+      url.searchParams.set('refresh', Date.now());
+      location.replace(url.href);
+    }
+    function offerReload(text) {
+      message.textContent = text;
+      retry.hidden = false;
+      retry.textContent = 'Reload RideTrace';
+      retry.onclick = reload;
+    }
+    const slow = setTimeout(() => offerReload('RideTrace is taking longer than usual.'), 12000);
+    import('./js/app.js').catch(() => {
+      if (!url.searchParams.has('refresh')) return reload();
+      offerReload('RideTrace couldn’t start. Check your connection and try again.');
+    }).finally(() => clearTimeout(slow));
+  })();
+</script>
 </body>
 </html>

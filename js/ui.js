@@ -1,5 +1,7 @@
 export const $ = id => document.getElementById(id);
-export const icon = name => '<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#' + name + '"/></svg>';
+const build = document.documentElement.dataset.build;
+const sprite = 'assets/icons.svg' + (build ? '?v=' + build : '');
+export const icon = name => '<svg class="icon" aria-hidden="true"><use href="' + sprite + '#' + name + '"/></svg>';
 export function label(id, name, title) {
   const button = $(id);
   button.innerHTML = icon(name);

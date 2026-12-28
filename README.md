@@ -24,6 +24,10 @@ Open [the local tracker](http://127.0.0.1:4781/). On phones, drag or tap the she
 
 See [GitHub Pages workflows](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages) and [Google key restrictions](https://developers.google.com/maps/api-security-best-practices).
 
+### Cache and shared links
+
+The Pages build places JavaScript modules and the avatar bundle in a directory specific to the workflow run and attempt. The public `?v=` value tells browsers which build to load. Ride IDs stay in the fragment on new shares. If an older page references a retired build, the page retries once with a fresh URL and preserves the ride fragment.
+
 ## Captain photos
 
 RideTrace recognizes both Rapido tracker links under `trk-api.rapido.bike/api/static/` and customer photo links under `customer.rapido.bike/static/file/v1/`. Both use the same resolver, including on completed rides.
