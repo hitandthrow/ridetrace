@@ -83,6 +83,8 @@ function clearRide(nextID = '') {
   $('call').removeAttribute('href');
   $('shareUrl').value = '';
   $('directions').removeAttribute('href');
+  $('directions').hidden = true;
+  put('phase', '');
   $('routeSummary').hidden = true;
   for (const id of ['name', 'rating', 'service', 'serviceIcon', 'plate', 'code', 'pickup', 'drop', 'payment', 'fare', 'otp', 'source', 'eta', 'updated', 'warning']) put(id, '');
   $('warning').hidden = true;
@@ -151,6 +153,26 @@ $('otp').onclick = () => {
   updateOTP(session)
 };
 
+const copyLabels = {pickup: 'Pickup address', drop: 'Drop-off address', code: 'Trip ID'};
+const copyButtons = document.querySelectorAll('[data-copy]');
+for (const button of copyButtons) {
+  const field = button.dataset.copy;
+  button.title = button.getAttribute('aria-label');
+  button.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($(field).textContent);
+      toast(copyLabels[field] + ' copied.');
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($(field));
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      toast('Select Copy to copy the highlighted text.');
+    }
+  };
+}
+
 function updateOTP(s) {
   const value = s.trip.otp;
   $('otpRow').hidden = !value || s.started || !!s.errors || document.hidden;
@@ -191,11 +213,32 @@ async function avatar(s) {
 }
 
 function clock(s) {
-  if (!s?.trip || s.kind !== 'live') return;
+  if (!s?.trip || s.kind !== 'live' || s.trip.terminal) return;
   const secs = Math.floor((Date.now() - s.received) / 1000);
   put('updated', secs < 5 ? 'Updated just now' : secs < 60 ? 'Updated ' + secs + 's ago' : 'Updated ' + Math.floor(secs / 60) + 'm ago');
 }
 setInterval(() => clock(session), 1000);
+
+function updateJourney(s) {
+  const {phase, terminal, droppedAt} = s.trip;
+  const live = s.kind === 'live';
+  const completed = phase === 'done';
+  $('state').classList.toggle('live', live && !terminal);
+  $('state').classList.toggle('completed', live && completed);
+  put('state', !live ? 'Snapshot' : completed ? 'Completed' : terminal ? 'Cancelled' : 'Live tracking');
+  if (live && completed) $('state').insertAdjacentHTML('afterbegin', icon('check-circle'));
+
+  if (droppedAt) {
+    const time = document.createElement('strong');
+    time.textContent = droppedAt.time;
+    $('phase').replaceChildren('Dropped at ', time);
+  } else if ($('phase').textContent !== titles[phase]) {
+    put('phase', titles[phase]);
+  }
+  if (terminal) put('updated', droppedAt?.date || '');
+  else if (live) clock(s);
+  else put('updated', 'Saved position · No live updates');
+}
 
 function updateEstimate(s) {
   const {eta, phase} = s.trip;
@@ -296,9 +339,7 @@ function render(s, trip) {
     });
   }
   $('warning').hidden = true;
-  $('state').classList.toggle('live', live && !trip.terminal);
-  put('state', live ? (trip.terminal ? 'Ride ended' : 'Live tracking') : 'Snapshot');
-  put('phase', titles[trip.phase]);
+  updateJourney(s);
   put('name', trip.name || 'Rapido captain');
   $('serviceIcon').innerHTML = icon(trip.vehicleIcon);
   put('service', trip.service);
@@ -319,14 +360,13 @@ function render(s, trip) {
   // Keep the private tracking token out of the always-visible summary.
   $('tripCode').hidden = !trip.code;
   put('code', trip.code);
+  const values = {pickup: trip.from, drop: trip.to, code: trip.code};
+  for (const button of copyButtons) button.hidden = !values[button.dataset.copy];
   updateOTP(s);
   drawWidgets(s);
   if (googleReady) showMap(trip, first);
   completedRoute(s);
   updateEstimate(s);
-  if (live) {
-    clock(s);
-  } else put('updated', 'Saved position · No live updates');
 }
 
 async function poll(s) {

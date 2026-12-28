@@ -56,7 +56,10 @@ main{position:relative;isolation:isolate;height:100dvh;overflow:hidden}
 
 #mapStatus{position:absolute;inset:0 0 0 calc(var(--gutter) + clamp(390px,31.4vw,440px));display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;padding:15px;color:var(--muted)}
 #mapAction,#directions{color:var(--accent);font-weight:650}
-#routeSummary{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;font-size:12px;color:var(--muted);padding:10px 0 0}
+#routeSummary{font-size:12px;color:var(--muted);margin-top:5px}
+#directions{display:inline-flex;align-items:center;justify-content:center;gap:3px;flex:none;min-height:44px;padding:0 12px;border-radius:14px;background:var(--soft);text-decoration:none;font-size:13px}
+#directions .icon{width:17px;height:17px}
+#directions:hover{text-decoration:underline}
 @media(max-width:960px){#mapStatus{left:0;padding-top:60px}}
 .controls{position:absolute;bottom:44px;right:var(--unit);display:grid;gap:10px}
 .control.square,.zoom button{width:48px;height:48px}
@@ -115,12 +118,17 @@ textarea{height:110px;resize:vertical}
 #ride{padding:27px 26px 12px}
 #state{font-weight:650;font-size:14px;display:flex;gap:9px;align-items:center;color:var(--accent)}
 #state:before{content:'';width:7px;height:7px;background:currentColor;border-radius:50%;box-shadow:0 0 0 4px var(--soft)}
-#state.live{color:var(--green)}
+#state.live,#state.completed{color:var(--green)}
+#state.completed{gap:6px}
+#state.completed:before{display:none}
+#state.completed .icon{width:18px;height:18px;stroke-width:2.4}
 #state.live:before{box-shadow:0 0 0 4px #19be9224}
 .journey{gap:8px}
 #phase{font-size:23px;line-height:1.22;letter-spacing:-.9px}
 #updated,#source,#rating,.stops small{color:var(--muted);font-size:13px}
+#phase strong{font-weight:inherit;white-space:nowrap;color:var(--green);font-variant-numeric:tabular-nums}
 #updated{display:block;margin-top:5px}
+#updated:empty{display:none}
 #estimate{text-align:right}
 #eta{color:var(--accent);font:800 27px/1.2 var(--title);letter-spacing:-1.1px;white-space:nowrap}
 #source{font-size:12px;white-space:nowrap}
@@ -136,9 +144,11 @@ textarea{height:110px;resize:vertical}
 #serviceIcon .icon{width:25px;height:25px}
 #fare{font:800 18px/1.1 var(--title);letter-spacing:-.35px;color:var(--accent)}
 #payment{text-transform:capitalize}
-.tripCode{padding:12px 0;border-top:1px solid var(--edge);font-size:12px;color:var(--muted)}
+.tripCode{gap:5px;padding:3px 0;border-top:1px solid var(--edge);font-size:12px;color:var(--muted)}
 .tripCode span:first-child{flex:none}
-#code{overflow-wrap:anywhere;text-align:right;font-variant-numeric:tabular-nums}
+[data-copy]{color:var(--muted);margin-right:-9px}
+[data-copy] .icon{width:17px;height:17px;stroke-width:1.75}
+#code{margin-left:auto;overflow-wrap:anywhere;text-align:right;font-variant-numeric:tabular-nums}
 .captain{background:var(--wash);border:1px solid var(--edge);margin:22px 0;padding:15px;border-radius:18px}
 #avatar{width:48px;height:48px;display:grid;place-items:center;border-radius:50%;flex:none;overflow:hidden;color:#654485;font:800 17px var(--title);background:linear-gradient(145deg,#eee1ff,#f5d9e1)}
 #avatar img{width:100%;height:100%;object-fit:cover}
@@ -151,6 +161,8 @@ textarea{height:110px;resize:vertical}
 #call{background:var(--soft)}
 .stops{overflow-wrap:anywhere;font-size:14px;font-weight:550}
 .stops>div{position:relative;padding:0 0 17px 28px}
+.stops>div:has([data-copy]:not([hidden])){padding-right:40px}
+.stops [data-copy]{position:absolute;top:0;right:0}
 .stops>div:before{content:'';position:absolute;left:2px;top:5px;border:4px solid #28b797;border-radius:50%;width:6px;height:6px}
 .stops>div+div:before{border-color:#ee4980;border-radius:4px}
 .stops>div:first-child:after{content:'';position:absolute;left:8px;top:22px;bottom:-2px;border-left:2px dashed var(--line)}
@@ -247,14 +259,13 @@ body.full .atlas{inset:0}
   .journey{padding:3px 0}
   .rideFacts{margin-top:10px;padding:9px 0}
   .compact .rideFacts{border-bottom:0;padding-bottom:0}
-  .tripCode{padding:10px 0}
   #phase{font-size:21px}
   #eta{font-size:25px}
   .captain{margin:14px 0 18px;padding:12px;gap:10px}
   #avatar{height:48px;width:48px;font-size:15px}
   #otpRow{margin:-7px 0 15px}
   .stops>div{font-size:14px;padding-bottom:14px}
-  .compact #routeSummary,.compact #rideContent,.compact .hero,.compact .trail,.compact #search>:not(.intro),.compact .privacy{display:none}
+  .compact #directions,.compact #routeSummary,.compact #rideContent,.compact .hero,.compact .trail,.compact #search>:not(.intro),.compact .privacy{display:none}
   .compact .intro{min-height:0;margin:0 0 19px;padding:0;justify-content:center}
   .compact h1{font-size:20px;letter-spacing:-.7px}
   .compact br{display:none}
@@ -279,6 +290,7 @@ body.full .atlas{inset:0}
   #paste .icon{display:none}
   .field{gap:7px;padding-left:11px}
   #phase{font-size:19px}
+  #directions{padding:0 8px;gap:1px}
   .rideFacts>div{padding-inline:5px}
   .rideFacts .serviceFact{padding-left:33px}
   #serviceIcon{width:29px;height:32px;border-radius:9px}

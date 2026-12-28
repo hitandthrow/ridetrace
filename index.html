@@ -61,18 +61,19 @@
     </div>
     <section id="ride" hidden aria-label="Ride details">
       <div class="row journey">
-        <div><h2 id="phase"></h2><span id="updated"></span></div>
+        <div>
+          <h2 id="phase" aria-live="polite" aria-atomic="true"></h2>
+          <span id="updated"></span>
+          <div id="routeSummary" role="status" hidden><span id="routeNote"></span></div>
+        </div>
         <div id="estimate" hidden><div id="eta" aria-live="polite"></div><small id="source"></small></div>
+        <a id="directions" target="_blank" rel="noreferrer" aria-label="Open directions in Google Maps" hidden>Maps<i data-i="arrow-up-right"></i></a>
       </div>
       <dl class="rideFacts">
         <div class="serviceFact"><dt>Vehicle</dt><dd><span id="serviceIcon"></span><span id="service"></span></dd></div>
         <div><dt id="fareLabel">Est. fare</dt><dd id="fare"></dd></div>
         <div><dt>Payment</dt><dd id="payment"></dd></div>
       </dl>
-      <div id="routeSummary" role="status" hidden>
-        <span id="routeNote"></span>
-        <a id="directions" target="_blank" rel="noreferrer" hidden>Open in Google Maps ↗</a>
-      </div>
       <div id="warning" role="alert" hidden></div>
       <div id="rideContent">
       <div class="row captain">
@@ -82,10 +83,16 @@
       </div>
       <div class="row" id="otpRow" hidden><strong><i data-i="key-round"></i>Trip OTP</strong><button id="otp"></button></div>
       <div class="stops">
-        <div><small>Pickup</small><div id="pickup"></div></div>
-        <div><small>Drop-off</small><div id="drop"></div></div>
+        <div><small>Pickup</small><div id="pickup"></div>
+          <button class="square" data-copy="pickup" aria-label="Copy pickup address" hidden><i data-i="copy"></i></button>
+        </div>
+        <div><small>Drop-off</small><div id="drop"></div>
+          <button class="square" data-copy="drop" aria-label="Copy drop-off address" hidden><i data-i="copy"></i></button>
+        </div>
       </div>
-      <div class="row tripCode" id="tripCode"><span>Trip ID</span><span id="code"></span></div>
+      <div class="row tripCode" id="tripCode"><span>Trip ID</span><span id="code"></span>
+        <button class="square" data-copy="code" aria-label="Copy trip ID" hidden><i data-i="copy"></i></button>
+      </div>
       </div>
     </section>
     </div>

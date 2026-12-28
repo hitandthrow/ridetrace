@@ -119,6 +119,37 @@ function minutes(value) {
   const match = str(value).match(/^(\d{1,4}(?:\.\d+)?)\s*(?:min(?:ute)?s?)?$/i);
   return match ? Number(match[1]) : null;
 }
+
+// Rapido can supply just a local clock reading. Never attach the viewer's
+// current date to it. Only absolute timestamps need conversion to India time.
+function dropTime(value) {
+  const raw = str(value);
+  const clock = raw.match(/^(\d{1,2}):([0-5]\d)(?::[0-5]\d)?\s*(am|pm)?$/i);
+  if (clock) {
+    const hour = Number(clock[1]);
+    if (clock[3] ? hour < 1 || hour > 12 : hour > 23) return null;
+    const period = clock[3]?.toUpperCase() || (hour < 12 ? 'AM' : 'PM');
+    return {time: (hour % 12 || 12) + ':' + clock[2] + ' ' + period, date: ''};
+  }
+  let ms;
+  if (/^[1-9]\d{9}(?:\d{3})?$/.test(raw)) {
+    ms = Number(raw) * (raw.length === 10 ? 1000 : 1);
+  } else if (/^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:\d\d)$/i.test(raw)) {
+    // Date.parse can roll an invalid day into the next month.
+    const day = raw.slice(0, 10);
+    const midnight = Date.parse(day + 'T00:00:00Z');
+    if (!Number.isFinite(midnight) || new Date(midnight).toISOString().slice(0, 10) !== day) return null;
+    ms = Date.parse(raw);
+  }
+  if (!Number.isFinite(ms) || ms <= 0) return null;
+  const zone = {timeZone: 'Asia/Kolkata'};
+  const date = new Date(ms);
+  return {
+    time: date.toLocaleTimeString('en-US', {...zone, hour: 'numeric', minute: '2-digit', hour12: true}).replace(/\s+/g, ' '),
+    date: date.toLocaleDateString('en-GB', {...zone, day: 'numeric', month: 'short', year: 'numeric'})
+  };
+}
+
 export function normalize(raw) {
   const data = raw?.message?.data ?? raw?.data ?? raw;
   const status = str(data?.status).toLowerCase().replace(/[\s_-]/g, '');
@@ -140,6 +171,7 @@ export function normalize(raw) {
   return {
     phase,
     terminal: ['done', 'cancelled'].includes(phase),
+    droppedAt: phase === 'done' ? dropTime(data.droppedAt) : null,
     mode,
     vehicleIcon: vehicle.icon,
     service,
