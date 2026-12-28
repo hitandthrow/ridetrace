@@ -49,15 +49,15 @@ nav{padding:4px;gap:5px}
 .square:hover,.square[aria-pressed=true]{background:var(--soft);color:var(--accent)}
 #share{background:var(--soft);color:var(--accent)}
 main{position:relative;isolation:isolate;height:100dvh;overflow:hidden}
-.atlas,#map,#gmap{position:absolute;inset:0}
+.atlas,#gmap{position:absolute;inset:0}
 .atlas{background:#eee7ed}
-#map,#gmap{z-index:0;background:transparent}
+#gmap{z-index:0;background:transparent}
 .dark .atlas{background:#201c2b}
-.dark #map .leaflet-tile-pane,.dark #map .leaflet-image-layer{filter:invert(.91) hue-rotate(178deg) brightness(1.3)}
-.leaflet-container{font-family:Inter,sans-serif}
-.leaflet-container .leaflet-control-attribution{background:var(--paper);color:var(--muted);font-size:10px;border-radius:7px 0 0 0}
-.leaflet-control-attribution a{color:inherit!important}
 
+#mapStatus{position:absolute;inset:0 0 0 calc(var(--gutter) + clamp(390px,31.4vw,440px));display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;padding:15px;color:var(--muted)}
+#mapAction,#directions{color:var(--accent);font-weight:650}
+#routeSummary{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;font-size:12px;color:var(--muted);padding:10px 0 0}
+@media(max-width:960px){#mapStatus{left:0;padding-top:60px}}
 .controls{position:absolute;bottom:44px;right:var(--unit);display:grid;gap:10px}
 .control.square,.zoom button{width:48px;height:48px}
 .zoom{display:grid;justify-items:center}
@@ -160,15 +160,15 @@ body.full .atlas{inset:0}
 .loading{animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 
-/* Map overlays use the same markup in both rendering engines. */
-.pin,.landmark{width:0;height:0;position:absolute;pointer-events:none}
-.pin>div,.landmark>div,.pin>span{display:flex;align-items:center;justify-content:center;white-space:nowrap;position:absolute;transform:translate(-50%,-50%);font-family:Inter,sans-serif}
+/* Google Maps overlays. */
+.pin{width:0;height:0;position:absolute;pointer-events:none}
+.pin>div,.pin>span{display:flex;align-items:center;justify-content:center;white-space:nowrap;position:absolute;transform:translate(-50%,-50%);font-family:Inter,sans-serif}
 .pin>div{width:23px;height:23px;background:#fff;border:6px solid #16b08a;border-radius:50%;box-shadow:0 0 0 3px white,0 3px 9px #42283770}
 .pin.drop>div{border-color:#e93978;border-radius:7px}
 .pin>span{background:var(--paper);color:var(--ink);padding:7px 14px;border-radius:12px;box-shadow:var(--float);font-size:14px;font-weight:700;top:-44px}
-.pin.pickup>span{top:44px}
+.pin.below>span{top:44px}
 .pin>span:after{content:'';position:absolute;bottom:-5px;background:inherit;width:11px;height:11px;transform:rotate(45deg);border-radius:2px}
-.pin.pickup>span:after{bottom:auto;top:-5px}
+.pin.below>span:after{bottom:auto;top:-5px}
 .pin.driver>div{width:58px;height:58px;color:white;background:#e83577;border:4px solid white;box-shadow:0 4px 10px #7c25564a,0 0 0 12px #ef47872c}
 .pin.driver .icon{width:33px;height:33px;stroke-width:2.2}
 .pin.city>div{width:48px;height:48px;background:#8152a6;border:3px solid white;color:white;box-shadow:0 5px 14px #47245647,0 0 0 10px #9052bd26}
@@ -176,17 +176,10 @@ body.full .atlas{inset:0}
 .pin.city>span:after{top:-4px}
 .pin.city .icon{width:24px;height:24px;fill:currentColor}
 .pin.user>div{background:#3985f7;border:3px solid white;width:18px;height:18px;box-shadow:0 0 0 12px #4586fe33}
-.landmark>div{line-height:1.3;font-weight:600;font-size:13px;color:#85798f;text-shadow:0 1px 3px var(--paper),0 -1px 3px var(--paper),1px 0 3px var(--paper);gap:5px}
-.landmark.area>div{text-transform:uppercase;letter-spacing:1.65px;font-size:12px}
-.landmark.trees>div{color:#539d7d}
-.landmark.waves>div{color:#4c96c7}
-.landmark .icon{width:17px;height:17px}
-.dark .landmark>div{color:#ada3bf}
 
 .pin.driver>div{background:#614084;box-shadow:0 4px 10px #4c34673a,0 0 0 11px #8b62ae34}
 .pin.drop>div,.stops>div+div:before{border-color:#c55682}
 .pin>span{border-radius:11px;box-shadow:0 3px 10px #3420401a}
-#map .leaflet-tile-pane{filter:saturate(.63) contrast(.9) brightness(1.05)}
 @media(min-width:961px) and (max-height:765px){
   header{top:17px}
   #sheet{width:380px;top:calc(50% + 30px);max-height:calc(100% - 106px)}
@@ -236,16 +229,13 @@ body.full .atlas{inset:0}
   .zoom{display:none}
   .full .zoom{display:grid}
   .full .controls{bottom:calc(33px + env(safe-area-inset-bottom))}
-  #map .leaflet-bottom{bottom:20px}
   #gmap{bottom:20px}
-  .full #map .leaflet-bottom,.full #gmap{bottom:0}
-  .leaflet-container .leaflet-control-attribution{font-size:9px}
+  .full #gmap{bottom:0}
   .pin.driver>div{width:47px;height:47px;border-width:3px;box-shadow:0 0 0 8px #8b62ae34}
   .pin.driver .icon{width:26px;height:26px}
   .pin>div{width:17px;height:17px;border-width:5px}
   .pin>span{font-size:12px;padding:5px 10px;top:-33px;border-radius:9px}
-  .pin.pickup>span{top:33px}
-  .landmark.area>div,.landmark>div{letter-spacing:.55px;font-size:10px}
+  .pin.below>span{top:33px}
   #ride{padding:0 20px 6px}
   .journey{padding:3px 0}
   #phase{font-size:21px}
@@ -255,7 +245,7 @@ body.full .atlas{inset:0}
   #otpRow{margin:-7px 0 15px}
   .stops>div{font-size:14px;padding-bottom:14px}
   #more{height:48px}
-  .compact #rideContent,.compact .hero,.compact .trail,.compact #search>:not(.intro),.compact .privacy{display:none}
+  .compact #routeSummary,.compact #rideContent,.compact .hero,.compact .trail,.compact #search>:not(.intro),.compact .privacy{display:none}
   .compact .intro{min-height:0;margin:0 0 19px;padding:0;justify-content:center}
   .compact h1{font-size:20px;letter-spacing:-.7px}
   .compact br{display:none}

@@ -13,10 +13,13 @@ import {
   API,
   parseID,
   normalize,
+  rideHistory,
+  directionsURL,
   titles
 } from './trip.js';
 import {
-  loadGoogle
+  loadGoogle,
+  estimateRoute
 } from './google.js';
 import {
   avatarURL
@@ -86,6 +89,8 @@ function clearRide() {
   $('avatar').removeAttribute('aria-label');
   $('call').removeAttribute('href');
   $('shareUrl').value = '';
+  $('directions').removeAttribute('href');
+  $('routeSummary').hidden = true;
   for (const id of ['name', 'vehicle', 'plate', 'code', 'pickup', 'drop', 'payment', 'fare', 'otp', 'source', 'eta', 'updated', 'warning']) put(id, '');
   $('warning').hidden = true;
   $('home').hidden = false;
@@ -99,7 +104,7 @@ function home() {
   clearRide();
   $('trip').value = '';
   inputChanged();
-  showMap(homeMap, googleReady ? 'google' : 'city', true);
+  if (googleReady) showMap(homeMap, true);
 }
 
 function newSession(kind, id = '') {
@@ -111,7 +116,7 @@ function newSession(kind, id = '') {
     errors: 0,
     started: false,
     photo: '',
-    engine: kind === 'live' && googleReady ? 'google' : 'streets'
+    updateRoute: rideHistory()
   };
   session = s;
   return s;
@@ -213,34 +218,69 @@ function updateEstimate(s) {
   $('estimate').title = available ? 'Rapido ETA to ' + leg : '';
 }
 
-function switchMap() {
-  const s = session;
-  if (!s?.trip) {
-    showMap(homeMap, googleReady ? 'google' : 'city');
-  } else if (s.kind === 'live') {
-    s.engine = googleReady ? 'google' : 'streets';
-    showMap(s.trip, s.engine);
-  }
+function mapStatus(message, action = '') {
+  $('mapStatus').hidden = !message;
+  put('mapMessage', message);
+  $('mapAction').hidden = !action;
+  put('mapAction', action);
+  $('gmap').hidden = !!message;
+  document.querySelector('.controls').hidden = !!message;
 }
 
 function mapsFailure() {
-  if (mapsBroken) return;
   mapsBroken = true;
   googleReady = false;
-  switchMap();
-  toast('Google Maps unavailable. Using OpenStreetMap.');
+  if (document.body.classList.contains('full')) $('expand').click();
+  mapStatus('Google Maps couldn’t load. Check your connection or browser key.', 'Reload map');
 }
 window.addEventListener('mapsfailed', mapsFailure);
+$('mapAction').onclick = () => {
+  if (key) return location.reload();
+  dialog();
+  $('settings').open = true;
+  $('keyForm').querySelector('input').focus();
+};
 async function enableGoogle() {
-  if (!key || mapsBroken || googleReady) return;
+  if (!key) return mapStatus('Set up Google Maps to see the map.', 'Map settings');
+  mapStatus('Loading Google Maps…');
+  // Offer a retry without discarding a late Maps callback on slow connections.
+  const slow = setTimeout(() => mapStatus('Google Maps is taking longer than usual.', 'Reload map'), 14000);
   try {
     await loadGoogle(key);
     if (mapsBroken) return;
     googleReady = true;
-    switchMap();
+    mapStatus('');
+    showMap(session?.trip || homeMap, true);
+    if (session?.trip) completedRoute(session);
   } catch {
     mapsFailure();
+  } finally {
+    clearTimeout(slow);
   }
+}
+
+async function completedRoute(s) {
+  const trip = s.trip;
+  if (trip.phase !== 'done') return;
+  const url = directionsURL(trip);
+  $('routeSummary').hidden = false;
+  $('directions').hidden = !url;
+  if (url) $('directions').href = url;
+  put('routeNote', trip.routeLabel || 'Full route unavailable');
+  if (!url || trip.path.length || !googleReady || s.kind !== 'live') return;
+
+  put('routeNote', 'Finding a route…');
+  let timeout;
+  const limit = new Promise(resolve => {
+    timeout = setTimeout(() => resolve([]), 12000);
+  });
+  const path = await Promise.race([estimateRoute(trip), limit]).catch(() => []);
+  clearTimeout(timeout);
+  if (session !== s) return;
+  if (!googleReady || !path.length) return put('routeNote', 'Full route unavailable');
+  put('routeNote', 'Estimated Google Maps route');
+  s.trip = {...trip, path};
+  showMap(s.trip);
 }
 
 function render(s, trip) {
@@ -249,6 +289,7 @@ function render(s, trip) {
   if (s.trip?.phase !== trip.phase || s.trip?.otp !== trip.otp) s.reveal = false;
   if (trip.phase === 'ride' || trip.terminal) s.started = true;
   if (s.started) trip.otp = '';
+  trip = s.updateRoute(trip);
   s.trip = trip;
   s.received = Date.now();
   if (first) {
@@ -286,7 +327,8 @@ function render(s, trip) {
   put('code', trip.code || s.id || '—');
   updateOTP(s);
   drawWidgets(s);
-  showMap(trip, s.engine, first);
+  if (googleReady) showMap(trip, first);
+  completedRoute(s);
   updateEstimate(s);
   if (live) {
     clock(s);
@@ -398,8 +440,8 @@ function dialog(share = false) {
   $('guide').hidden = share;
   $('keyForm').hidden = !!key;
   put('keyStatus', mapsBroken ? 'Google Maps could not load. Check the browser key and reload.' :
-    key ? 'Google Maps displays the map. Rapido provides the route and ETA with each trip update.' :
-    'Enter a restricted Maps JavaScript API browser key to use Google Maps instead of OpenStreetMap. Usage charges may apply. Rapido provides the route and ETA.');
+    key ? 'Rapido provides live routes and ETA. If a completed route is missing, Google Maps may estimate it using the pickup and destination.' :
+    'Enter a restricted Maps JavaScript API browser key. Usage charges may apply.');
   $('modal').showModal();
 }
 $('help').onclick = () => dialog();

@@ -7,9 +7,7 @@
   <meta name="theme-color" content="#fffafa">
   <title>RideTrace · Rapido ride tracker</title>
   <link rel="icon" href="assets/logo.svg">
-  <link rel="stylesheet" href="vendor/leaflet.css">
   <link rel="stylesheet" href="style.css">
-  <script defer src="vendor/leaflet.js"></script>
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
@@ -26,9 +24,12 @@
 </header>
 <main>
   <section class="atlas" aria-label="Ride map">
-    <div id="map"></div>
     <div id="gmap" hidden></div>
-    <div class="controls">
+    <div id="mapStatus" role="status">
+      <span id="mapMessage">Loading Google Maps…</span>
+      <button id="mapAction" hidden>Map settings</button>
+    </div>
+    <div class="controls" hidden>
     <button id="expand" class="control square" aria-label="Full screen map" title="Full screen map"><i data-i="expand"></i></button>
       <button id="follow" class="square control" title="Follow captain" aria-label="Follow captain" hidden><i data-i="navigation"></i></button>
       <button id="fit" class="square control" title="Center map" aria-label="Center map"><i data-i="scan"></i></button>
@@ -63,6 +64,10 @@
       <div class="row journey">
         <div><h2 id="phase"></h2><span id="updated"></span></div>
         <div id="estimate" hidden><div id="eta" aria-live="polite"></div><small id="source"></small></div>
+      </div>
+      <div id="routeSummary" role="status" hidden>
+        <span id="routeNote"></span>
+        <a id="directions" target="_blank" rel="noreferrer" hidden>Open in Google Maps ↗</a>
       </div>
       <div id="warning" role="alert" hidden></div>
       <div id="rideContent">

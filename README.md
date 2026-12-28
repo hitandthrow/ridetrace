@@ -1,6 +1,6 @@
 # RideTrace by Subodh
 
-[Open RideTrace](https://hitandthrow.github.io/ridetrace/) and paste a shared Rapido link or trip ID. The first screen shows a map of Delhi centered on Connaught Place. Ride markers and route lines appear only after a trip loads.
+[Open RideTrace](https://hitandthrow.github.io/ridetrace/) and paste a shared Rapido link or trip ID. The first screen shows Google Maps centered on Connaught Place in Delhi when a browser key is configured. Without a working key, ride details remain available and the map shows setup or reload instructions. Ride markers and route lines appear only after a trip loads.
 
 ## Development
 
@@ -18,8 +18,8 @@ Open [the local tracker](http://127.0.0.1:4781/). On phones, drag or tap the she
 ## GitHub Pages
 
 1. Put the **contents** of this directory at the root of your repository on branch `main`, including `.github/workflows/pages.yml`.
-2. In **Settings → Pages → Build and deployment** select **GitHub Actions**. Run **Actions → Publish RideTrace → Run workflow** or push to `main`. The workflow runs tests, builds the ride components, stages the runtime files and deploys the static site. Neither a key nor a resolver is required.
-3. For Google Maps, enable billing and the Maps JavaScript API. Set the repository Actions secret `GOOGLE_MAPS_API_KEY` to a browser key restricted to the Maps JavaScript API. Restrict the key to your actual site, for example `https://YOUR-USERNAME.github.io/*`. Use a separate development key allowing `http://127.0.0.1:4781/*` for local testing. A deployed browser key is visible to site visitors. Set quotas and billing alerts. You can also enter a key for this tab in **How it works → Map settings**.
+2. In **Settings → Pages → Build and deployment** select **GitHub Actions**. Run **Actions → Publish RideTrace → Run workflow** or push to `main`. The workflow runs tests, builds the ride components, stages the runtime files and deploys the static site. Set up the browser key below so shared links load Google Maps for every viewer.
+3. Enable billing and the Maps JavaScript API. Set the repository Actions secret `GOOGLE_MAPS_API_KEY` to a browser key restricted to the Maps JavaScript API. For estimated routes when Rapido omits the completed route, also enable the Routes API and allow it on this key. Restrict the key to your actual site, for example `https://YOUR-USERNAME.github.io/*`. Use a separate development key allowing `http://127.0.0.1:4781/*` for local testing. A deployed browser key is visible to site visitors. Set quotas and billing alerts. You can also enter a key for this tab in **How it works → Map settings**.
 4. For optional captain photos, see the section below. Rerun the workflow after changing the secret or variable. Check tracking with a ride shared with you on the deployed origin.
 
 See [GitHub Pages workflows](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages) and [Google key restrictions](https://developers.google.com/maps/api-security-best-practices).
@@ -34,8 +34,9 @@ For a separate deployment, set the Vercel project’s `SITE_ORIGIN` to your Page
 
 - The browser requests `https://trk-api.rapido.bike/api/track/<id>` without cookies. The normal interval is 4 seconds after the previous response. Tracking pauses in hidden tabs, backs off on temporary errors, and stops on completion, cancellation or an unavailable trip. A failed initial request offers the official tracker. Rapido controls this endpoint, its response shape and cross-origin access.
 - Accepted inputs include raw alphanumeric IDs, `https://trk.rapido.bike/RAPIDO/<id>`, shared text containing that URL, `#id=<id>`, and `?id=<id>` on the homepage. New shares use the URL fragment. Treat the entire link as private.
-- **Route** comes only from Rapido's encoded `polyline` at precision 5. A missing or malformed line leaves the markers only. Movement between GPS fixes follows nearby turns on that polyline when possible. The marker ends at the reported coordinates.
-- **ETA** comes directly from each Rapido tracking response. For pickup, the app prefers `eta`. During a ride, it prefers `riderLocation.eta`. If the preferred value is unavailable, it checks the other field. An unavailable or interrupted estimate is hidden. There is no separate ETA timer or Google Routes request.
+- **Live route** comes from Rapido's encoded `polyline` at precision 5. A missing or malformed line leaves the markers only. Movement between GPS fixes follows nearby turns on that polyline when possible. The marker ends at the reported coordinates.
+- **Completed rides** show pickup and destination with the full Rapido route when available. A partial final leg is ignored. The current tab can reuse continuous in-ride positions near both stops or a previous full in-ride route. These are labeled separately and cleared when tracking stops. If neither is available and both stops are known, a live link can make one billable Google Routes request for an estimated driving path. This estimate may differ from the actual ride. If that request fails, the markers and a Google Maps directions link remain. Cancelled rides and snapshots never request estimates.
+- **ETA** comes directly from each Rapido tracking response. For pickup, the app prefers `eta`. During a ride, it prefers `riderLocation.eta`. If the preferred value is unavailable, it checks the other field. An unavailable or interrupted estimate is hidden. Google does not supply the ETA.
 - **OTP** is masked and can be revealed only for known pre-start states when present. Starting a ride clears the code and locks it out for that tracking session, even if a late pre-start response arrives. Hidden tabs, interrupted updates and unknown statuses do not expose a code.
 - **Snapshot** under How it works displays a single response without polling or photo resolution. The map can request tiles for the displayed area. See [privacy and terms](privacy.html).
 
@@ -43,6 +44,6 @@ For a separate deployment, set the Vercel project’s `SITE_ORIGIN` to your Page
 
 The mobile panel adapts the [21st.dev Astryx Bottom Sheet](https://21st.dev/@Astryxdesign/components/astryx-bottom-sheet) interaction pattern for a non-modal map. The Astryx Avatar and MetadataList components load on demand. The Pages workflow builds `vendor/ride.js` and `vendor/ride.css` from the source and lockfile in `components/`. Unit tests use synthetic data.
 
-The Delhi preview is an original rendering using [OpenFreeMap](https://openfreemap.org/) and [© OpenMapTiles](https://openmaptiles.org/) data from [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. Street tiles follow the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/). Review provider capacity before larger deployments. Leaflet, Lucide, Plus Jakarta Sans and Inter licenses are bundled in `vendor/`. The scooter illustration was created for this project with OpenAI image generation.
+Lucide, Plus Jakarta Sans and Inter licenses are bundled in `vendor/`. The scooter illustration was created for this project with OpenAI image generation.
 
 RideTrace is independent of Rapido. Review the site's privacy and terms page before public deployment.

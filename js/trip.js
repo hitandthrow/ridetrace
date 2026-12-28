@@ -181,3 +181,61 @@ export function motion(start, end, path) {
     return interpolate(points[n - 1], points[n], (d - lengths[n - 1]) / (lengths[n] - lengths[n - 1] || 1));
   };
 }
+
+export function metres(a, b) {
+  const scale = Math.cos((a.lat + b.lat) * Math.PI / 360);
+  return 111320 * Math.hypot(a.lat - b.lat, (a.lng - b.lng) * scale);
+}
+
+// A live polyline can be just the remaining leg, or even the approach to pickup.
+// Only keep geometry that reaches both stops, allowing for road snapping.
+function fullPath(path, pickup, drop) {
+  if (!pickup || !drop || path.length < 2) return null;
+  const tolerance = Math.min(120, metres(pickup, drop) / 3);
+  const near = (a, b) => metres(a, b) <= tolerance;
+  if (near(path[0], pickup) && near(path.at(-1), drop)) return path;
+  if (near(path[0], drop) && near(path.at(-1), pickup)) return path.slice().reverse();
+  return null;
+}
+
+// Create one per tracking session. No coordinates are persisted or put in shares.
+export function rideHistory() {
+  const stops = {};
+  let route = [], fixes = [];
+  return trip => {
+    for (const field of ['pickup', 'drop', 'from', 'to']) {
+      if (trip[field]) stops[field] = trip[field];
+    }
+    if (trip.phase !== 'ride' && trip.phase !== 'done') return trip;
+    const {pickup, drop} = stops;
+    const complete = fullPath(trip.path, pickup, drop);
+    if (trip.phase === 'ride') {
+      if (complete) route = complete;
+      if (trip.pos) {
+        const gap = fixes.length ? metres(fixes.at(-1), trip.pos) : Infinity;
+        if (gap > 300) fixes = [];
+        if (gap >= 5) fixes.push(trip.pos);
+      }
+      return trip;
+    }
+
+    // Never substitute the final captain position for the destination.
+    const recorded = fullPath(fixes, pickup, drop);
+    const saved = fullPath(route, pickup, drop);
+    const path = complete || recorded || saved || [];
+    return {
+      ...trip, ...stops, pos: null, path,
+      routeLabel: complete ? 'Rapido route' : recorded ? 'Tracked positions' : saved ? 'Planned Rapido route' : ''
+    };
+  };
+}
+
+export function directionsURL({pickup, drop}) {
+  if (!pickup || !drop) return '';
+  return 'https://www.google.com/maps/dir/?' + new URLSearchParams({
+    api: '1',
+    origin: pickup.lat + ',' + pickup.lng,
+    destination: drop.lat + ',' + drop.lng,
+    travelmode: 'driving'
+  });
+}

@@ -4,9 +4,7 @@ export function loadGoogle(key) {
   if (loading) return loading;
   loading = new Promise((resolve, reject) => {
     const script = document.createElement('script');
-    const timeout = setTimeout(reject, 14000);
     window.rideMapsReady = () => {
-      clearTimeout(timeout);
       resolve(google.maps);
     };
     window.gm_authFailure = () => {
@@ -27,3 +25,12 @@ export function loadGoogle(key) {
   return loading;
 }
 
+// Only estimate a completed trip with missing geometry. ETA stays with Rapido.
+export async function estimateRoute({pickup, drop}) {
+  const {Route} = await google.maps.importLibrary('routes');
+  const {routes} = await Route.computeRoutes({
+    origin: pickup, destination: drop, travelMode: 'DRIVING', fields: ['path']
+  });
+  const path = routes[0]?.path;
+  return path?.length >= 2 ? path.map(p => p.toJSON()) : [];
+}

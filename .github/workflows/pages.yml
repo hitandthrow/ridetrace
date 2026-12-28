@@ -37,7 +37,7 @@ jobs:
           import fs from 'node:fs';
           const file = '_site/js/config.js';
           const key = (process.env.MAPS_BROWSER_KEY || '').trim();
-          if (!key) console.warn('Using OpenStreetMap without a Google key.');
+          if (!key) console.warn('Google Maps requires GOOGLE_MAPS_API_KEY or a key entered in the browser.');
           const config = fs.readFileSync(file, 'utf8');
           const avatar = (process.env.AVATAR_URL || '').trim();
           if (avatar && new URL(avatar).protocol !== 'https:') throw Error('Expected an HTTPS avatar resolver');
